@@ -1,0 +1,127 @@
+[
+  {
+    "id": "TS-01",
+    "category": "Textured Senator",
+    "name": "Teal Diamond",
+    "price": 9500,
+    "description": "An interlocking diamond weave in deep teal with darker green details.",
+    "image": "/images/TS-01.jpg",
+    "tone": "#008b8c",
+    "featured": 5,
+    "softenShadows": true
+  },
+  {
+    "id": "CS-01",
+    "category": "Classic Senator",
+    "name": "Midnight Navy",
+    "price": 6500,
+    "description": "A deep navy blue with a smooth finish and a soft sheen.",
+    "image": "/images/CS-01.jpg",
+    "tone": "#243558",
+    "featured": 1,
+    "softenShadows": true
+  },
+  {
+    "id": "LL-01",
+    "category": "Luxury Lace",
+    "name": "Champagne Bloom",
+    "price": 18500,
+    "description": "Raised floral embroidery with light gold beads on champagne mesh.",
+    "image": "/images/LL-01.jpg",
+    "tone": "#ecce91",
+    "featured": 3
+  },
+  {
+    "id": "CS-03",
+    "category": "Classic Senator",
+    "name": "Port Wine",
+    "price": 6800,
+    "description": "A full burgundy red with a subtle lustre along the folds.",
+    "image": "/images/CS-03.jpg",
+    "tone": "#8f1837",
+    "featured": 4,
+    "softenShadows": true
+  },
+  {
+    "id": "LL-03",
+    "category": "Luxury Lace",
+    "name": "Emerald Garden",
+    "price": 19500,
+    "description": "Deep green lace with embroidered flowers and scattered highlights.",
+    "image": "/images/LL-03.jpg",
+    "tone": "#048457",
+    "featured": 2
+  },
+  {
+    "id": "CS-02",
+    "category": "Classic Senator",
+    "name": "Warm Sand",
+    "price": 6200,
+    "description": "A light oatmeal beige with warm undertones and a fine, even weave.",
+    "image": "/images/CS-02.jpg",
+    "tone": "#e6d2af",
+    "featured": 6,
+    "softenShadows": true
+  },
+  {
+    "id": "LL-04",
+    "category": "Luxury Lace",
+    "name": "Plum Orchid",
+    "price": 17500,
+    "description": "Dark plum mesh with tonal floral embroidery and fine beadwork.",
+    "image": "/images/LL-04.jpg",
+    "tone": "#782461",
+    "featured": 7
+  },
+  {
+    "id": "TS-02",
+    "category": "Textured Senator",
+    "name": "Sky Pinstripe",
+    "price": 8400,
+    "description": "Fine vertical stripes on cool powder blue.",
+    "image": "/images/TS-02.jpg",
+    "tone": "#99c5ef",
+    "featured": 8,
+    "softenShadows": true
+  },
+  {
+    "id": "TS-03",
+    "category": "Textured Senator",
+    "name": "Copper Herringbone",
+    "price": 9800,
+    "description": "A small chevron weave in copper and warm brown.",
+    "image": "/images/TS-03.jpg",
+    "tone": "#b55b2d",
+    "softenShadows": true
+  },
+  {
+    "id": "LL-02",
+    "category": "Luxury Lace",
+    "name": "Dusty Rose",
+    "price": 16500,
+    "description": "Blush pink floral lace with sparkling details and scalloped edges.",
+    "image": "/images/LL-02.jpg",
+    "tone": "#df8c97"
+  },
+  {
+    "id": "CS-04",
+    "category": "Classic Senator",
+    "name": "Charcoal",
+    "price": 6000,
+    "description": "Dark graphite grey with a soft, almost matte finish.",
+    "image": "/images/CS-04.jpg",
+    "tone": "#46464a",
+    "softenShadows": true
+  },
+  {
+    "id": "TS-04",
+    "category": "Textured Senator",
+    "name": "Onyx Stripe",
+    "price": 10500,
+    "description": "Black suiting with fine lines of gold dots.",
+    "image": "/images/TS-04.jpg",
+    "tone": "#252320",
+    "featured": 9,
+    "softenShadows": true
+  }
+]

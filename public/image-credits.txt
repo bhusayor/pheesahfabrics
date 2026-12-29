@@ -1,0 +1,13 @@
+Pheesah Fabrics
+
+The owner supplied Logo.PNG. The storefront uses the original file with a gold display treatment.
+
+The twelve sample fabric images and neutral front and side hanger cutouts were generated for this prototype with OpenAI image generation. The rail and 3D garments use the swatch images as textures. The styling previews and prices are illustrative.
+
+The fonts are Cormorant Garamond by Christian Thalmann and DM Sans by Colophon Foundry, from Google Fonts under the SIL Open Font License 1.1. See /fonts/OFL-cormorant.txt and /fonts/OFL-dm-sans.txt.
+
+The posed male and female mannequin assets in /models are derived from the MakeHuman HM08 base mesh and the adult African male and female shape targets, released under CC0. Adaptations include arm and hand posing, garment fitting and removal of hidden geometry.
+
+https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md
+https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj
+https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data/targets/macrodetails

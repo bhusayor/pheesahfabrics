@@ -1,0 +1,48 @@
+# Pheesah Fabrics
+
+The React and TypeScript store opens on a rail of fabric swatches. Point to a piece or swipe to bring it forward. Select it to view its price, choose whole yards and see a male or female garment preview. A scroll reveals the searchable collection, filters and price sorting. Customers can compare up to three fabrics and open an itemised WhatsApp enquiry.
+
+## Run and check
+
+```sh
+npm install
+npm run dev
+npm test
+npm run test:e2e
+npm run build
+```
+
+The browser tests need Chromium. Run `npx playwright install chromium` if the local installation is missing. The tests inspect the WhatsApp URLs without sending messages.
+
+## Catalogue
+
+Update `src/data/products.json` and the matching files in `public/images`. Keep each product ID stable and unique. Saved fabrics and the bag reference these IDs in the visitor's local storage. Prices are numeric naira amounts per yard.
+
+The `image` field supplies the detail view, catalogue and social thumbnail. Use a JPEG accessible at the full public URL. The `tone` field sets the colour filter. Optional numeric `featured` positions order the main rail. Each rail shows up to nine pieces. The full grid lists all fabrics.
+
+## Fabric photography and CMS integration
+
+Open [the local preview tool](http://127.0.0.1:5173/?studio=1) while the dev server is running. Select a JPEG, PNG or WebP image. Crop to a square area containing only the cloth, adjust pattern repeats and rotate either garment. Download the square swatch as a PNG for reuse. Files are decoded in the browser and never sent to a server. Changes are temporary and do not modify the live catalogue.
+
+Use straight-on, evenly lit photographs of flat cloth. Include a full repeat for patterned fabrics. Garment geometry defines the edges, so a transparent source is unnecessary. The renderer mirrors the square swatch at tile boundaries. Creases and shadows in a source photo can repeat, and the preview does not measure physical drape, exact scale, fit or lace transparency.
+
+For future CMS records, supply these optional fields alongside the existing catalogue values.
+
+- `texture` is a separate flat fabric image URL. Without it, the garment and rail use `image`. Provide same-origin files or configure cross-origin access to the image for canvas rendering.
+- `crop` accepts `{ "size": 100, "x": 50, "y": 50, "repeat": 3 }`. Size is a percentage of the shorter edge and offsets are percentages of the remaining space. Repeat controls pattern density. If using an already cropped download, keep size at 100 and enter the desired repeat value.
+- `softenShadows` compensates for the broad diagonal folds on the demo Senator images. Leave it off for flat photos. It is ignored for a separate texture.
+
+The rail composites each fabric on two neutral hanger images using their silhouettes and lighting. Keep the front and side plates and their framing together. The mask in `src/lib/textile.ts` is specific to this pair.
+
+The store uses GSAP for transitions and a lazily loaded Three.js scene for rotatable full-body mannequins. The GLB files in `public/models` contain the posed, visible areas of each mannequin. The tunic, trousers, dress and accessories in `src/lib/tailor.ts` complete the figures. Changes to garment coverage may require a corresponding mesh change. Visitors without WebGL see the fabric photo and can order normally. Reduced motion skips automatic animations.
+
+## Before going live
+
+1. Replace sample images, descriptions, prices and preview colours. Set `shop.demo` to `false` in `src/config.ts` after verifying the catalogue.
+2. Copy `.env.example` to `.env.local` or set the variables with the hosting provider. Set `VITE_SITE_URL` to the public HTTPS origin, including the protocol. This produces absolute Open Graph links in the built HTML. Vite can infer some hosting URLs on Vercel, Netlify and Cloudflare Pages. Set the explicit origin for a custom domain.
+3. Build and serve `dist` at the domain root. Serve the generated `/fabric/<id>/index.html` pages before any SPA fallback. A public request for each product needs to return its own HTML and an accessible JPEG. Rebuild when the catalogue changes.
+4. Check a shared product URL in WhatsApp on the public domain. Each enquiry contains the product links and codes. WhatsApp controls whether a thumbnail appears and which link to preview.
+
+The default WhatsApp destination is +2347066979130. The customer reviews and sends the message. Availability, payment and delivery are confirmed with the seller. There is no CMS, stock service or payment integration in this version.
+
+Image credits and font licences are in `public/image-credits.txt` and `public/fonts`.
