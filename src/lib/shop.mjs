@@ -39,30 +39,20 @@ export function enquiryMessage(
 ) {
   const chosen = products.filter((product) => selection[product.id]);
   if (!chosen.length) return '';
+  const lines = chosen.map(({ id, name, price }) => {
+    const yards = selection[id];
+    const link = origin ? '\n' + new URL(productPath(id), origin).href : '';
+    const reference = id.length <= 12 || !link ? ' (' + id + ')' : '';
+    return name + reference + ' — ' + yards + (yards === 1 ? ' yard' : ' yards') +
+      ' · ' + money(price * yards) + link;
+  });
   return [
-    'Hello Pheesah Fabrics! I would like to enquire about:',
-    ...(demo ? ['', 'DEMO ENQUIRY — sample products and prices.'] : []),
-    '',
-    ...chosen.map(
-      (product) =>
-        product.name +
-        ' (' +
-        product.id +
-        ') — ' +
-        selection[product.id] +
-        ' yard' +
-        (selection[product.id] === 1 ? '' : 's') +
-        ' × ' +
-        money(product.price) +
-        ' = ' +
-        money(product.price * selection[product.id]) +
-        (origin ? '\n' + new URL(productPath(product.id), origin).href : ''),
-    ),
-    '',
-    'Displayed fabric total: ' + money(selectionTotal(selection, products)),
-    'Please confirm availability, final pricing and delivery costs.',
-    ...(note.trim() ? ['', 'My note: ' + note.trim()] : []),
-  ].join('\n');
+    'Hello Pheesah! Can I order ' + (chosen.length === 1 ? 'this fabric?' : 'these fabrics?'),
+    ...lines,
+    ...(chosen.length > 1 ? ['Total ' + money(selectionTotal(selection, products))] : []),
+    ...(note.trim() ? [note.trim()] : []),
+    'Please confirm availability and delivery costs. Thank you!',
+  ].join('\n\n');
 }
 
 export function whatsappLink(phone, message) {

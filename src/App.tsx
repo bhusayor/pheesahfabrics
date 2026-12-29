@@ -13,13 +13,16 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import products from './data/products.json';
+import { demoProducts, loadPublishedProducts } from './lib/catalogue';
 import Dialog from './components/Dialog';
 import Quantity from './components/Quantity';
 import Measure from './components/Measure';
 import Rail from './components/Rail';
 import Catalogue, { Cards } from './components/Catalogue';
 import Preview, { studio } from './components/Preview';
+import Admin from './components/Admin';
+import EmptyState from './components/EmptyState';
+import { recordActivity, useStoreActivity } from './lib/activity';
 
 import type { Product } from './lib/textile';
 import {
@@ -42,33 +45,38 @@ function stored(key: string) {
     return null;
   }
 }
-const linkedProduct = () => products.find((p) => productPath(p.id) === location.pathname);
+const linkedProduct = (items: Product[] = demoProducts) => items.find((p) => productPath(p.id) === location.pathname);
 const labels = {
   product: 'Fabric details',
 
   saved: 'Saved fabrics',
-  bag: 'My selection',
+  bag: 'My bag',
   compare: 'Viewing table',
   menu: 'Menu',
   guide: 'How to order',
 };
 
+const siteUrl = import.meta.env.VITE_SITE_URL || location.origin;
 const greeting = whatsappLink(
   shop.whatsappNumber,
   'Hello Pheesah Fabrics! Please help me choose a fabric.',
 );
 function WhatsApp({
   items,
+  products,
+  demo,
   note = '',
   children,
 }: {
   items: Selection;
+  products: Product[];
+  demo: boolean;
   note?: string;
   children: string;
 }) {
-  const href = whatsappLink(shop.whatsappNumber, enquiryMessage(items, products, note, shop.demo));
+  const href = whatsappLink(shop.whatsappNumber, enquiryMessage(items, products, note, demo, siteUrl));
   return href ? (
-    <a className="gold whatsapp" target="_blank" rel="noopener noreferrer" href={href}>
+    <a className="gold whatsapp" onClick={() => recordActivity('whatsapp')} target="_blank" rel="noopener noreferrer" href={href}>
       <MessageCircle size={19} />
       {children}
       <ArrowRight size={18} />
@@ -79,6 +87,7 @@ function WhatsApp({
 }
 
 export default function App() {
+  if (location.pathname.startsWith('/admin')) return <Admin />;
   if (studio)
     return (
       <main className="studio-page">
@@ -86,13 +95,35 @@ export default function App() {
           <ArrowLeft size={17} />
           Back to store
         </a>
-        <Preview product={linkedProduct() || products[0]} />
+        <Preview product={linkedProduct() || demoProducts[0]} />
       </main>
     );
   return <Store />;
 }
 
 function Store() {
+  useStoreActivity();
+  const [failed, setFailed] = useState(false);
+  const [live, setLive] = useState<Product[] | null>();
+  useEffect(() => {
+    let alive = true;
+    loadPublishedProducts().then((products) => {
+      if (alive) setLive(products);
+    }).catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; };
+  }, []);
+  if (failed || live?.length === 0) return <main className="store-loading">
+    <EmptyState title={failed ? 'We couldn’t load the fabrics' : 'The rail is empty'}
+      action={failed ? <button onClick={() => location.reload()}>Try again</button> :
+        <a className="gold" href={greeting || undefined} onClick={() => recordActivity('whatsapp')}>Chat on WhatsApp</a>}>
+      {failed ? 'Check your connection and try again.' : 'Ask Pheesah about upcoming fabrics on WhatsApp.'}
+    </EmptyState>
+  </main>;
+  if (live === undefined) return <p className="store-loading" role="status">Loading fabrics…</p>;
+  return <Storefront products={live ?? demoProducts} demoMode={shop.demo && !live} />;
+}
+
+function Storefront({ products, demoMode }: { products: Product[]; demoMode: boolean }) {
   const [selection, setSelection] = useState<Selection>(() =>
     cleanSelection(stored('selection'), products),
   );
@@ -101,13 +132,26 @@ function Store() {
     return Array.isArray(value) ? products.filter((p) => value.includes(p.id)).map((p) => p.id) : [];
   });
   const [compare, setCompare] = useState<string[]>([]);
-  const [active, setActive] = useState<Product>(() => linkedProduct() || products[0]);
-  const [panel, setPanel] = useState<Panel>(() => (linkedProduct() ? 'product' : null));
+  const [active, setActive] = useState<Product>(() => linkedProduct(products) || products[0]);
+  const [panel, setPanel] = useState<Panel>(() => (linkedProduct(products) ? 'product' : null));
 
   const [collectionKey, resetCatalogue] = useState(0);
+  const [category, setCategory] = useState('');
   const [search, setSearch] = useState('');
+  const pendingNavigation = useRef<(() => void) | null>(null);
+  function finishNavigation() {
+    const action = pendingNavigation.current;
+    pendingNavigation.current = null;
+    action?.();
+  }
+  useEffect(() => {
+    if (panel !== 'product') return;
+    const timer = setTimeout(() => recordActivity('fabric'), 0);
+    return () => clearTimeout(timer);
+  }, [panel, active.id]);
   const [qty, setQty] = useState(1);
   const [zoom, setZoom] = useState(false);
+  const [showMessage, setShowMessage] = useState(false);
   const [note, setNote] = useState('');
   const [notice, setNotice] = useState('');
   const [storageError, setStorageError] = useState(false);
@@ -115,8 +159,9 @@ function Store() {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const chosen = products.filter((p) => selection[p.id]);
+  const yardCount = chosen.reduce((sum, p) => sum + selection[p.id], 0);
   const total = selectionTotal(selection, products);
-  const message = enquiryMessage(selection, products, note, shop.demo);
+  const message = enquiryMessage(selection, products, note, demoMode, siteUrl);
   useEffect(() => {
     try {
       localStorage.setItem('pheesah-selection', JSON.stringify(selection));
@@ -131,18 +176,19 @@ function Store() {
 
   useEffect(() => {
     const restore = () => {
-      const product = linkedProduct();
+      const product = linkedProduct(products);
+      setZoom(false);
+      setShowMessage(false);
       if (product) {
         setActive(product);
         setQty(1);
-        setZoom(false);
       }
       setPanel(product ? 'product' : null);
       setNotice('');
     };
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
-  }, []);
+  }, [products]);
   useEffect(() => {
     document.title =
       panel === 'product'
@@ -150,22 +196,31 @@ function Store() {
         : 'Pheesah Fabrics — Senator fabrics & lace';
   }, [active, panel]);
   function switchPanel(next: Panel) {
+    setZoom(false);
+    setShowMessage(false);
     if (panel === 'product' && next !== 'product') history.replaceState(null, '', '/');
     setPanel(next);
     setNotice('');
   }
-  function shopAll(focus = false, category = '') {
-    resetCatalogue((k) => k + 1);
-    setSearch(category);
-    switchPanel(null);
-    requestAnimationFrame(() => {
-      document
-        .querySelector('#collection')
-        ?.scrollIntoView({
-          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-        });
-      document.getElementById(focus ? 'find' : 'all')?.focus({ preventScroll: true });
+  function navigateTo(target: 'rail' | 'find' | 'all', filter = '') {
+    if (target !== 'rail') {
+      resetCatalogue(k => k + 1);
+      setSearch('');
+      setCategory(filter);
+    }
+    const go = () => requestAnimationFrame(() => {
+      const rail = target === 'rail';
+      if (rail) window.scrollTo({ top: 0 });
+      else document.getElementById('collection')?.scrollIntoView();
+      document.getElementById(rail ? 'railTitle' : target)?.focus({ preventScroll: true });
     });
+    if (panel) {
+      pendingNavigation.current = go;
+      switchPanel(null);
+    } else go();
+  }
+  function shopAll(focus = false, filter = '') {
+    navigateTo(focus ? 'find' : 'all', filter);
   }
   function open(p: Product) {
     setActive(p);
@@ -221,9 +276,9 @@ function Store() {
       <div className="announcement">
         <span lang="yo">Ẹ káàbọ̀ · Pheesah Fabrics</span>
         <span>
-          Senator &amp; lace <i /> Sold by the yard
+          Fabrics sold by the yard
         </span>
-        <a href={greeting || undefined} target="_blank" rel="noopener noreferrer">
+        <a href={greeting || undefined} onClick={() => recordActivity('whatsapp')} target="_blank" rel="noopener noreferrer">
           <MessageCircle size={14} /> Chat on WhatsApp
         </a>
       </div>
@@ -233,9 +288,12 @@ function Store() {
           <button onClick={() => shopAll()}>Shop all</button>
           <button onClick={() => switchPanel('guide')}>How to order</button>
         </nav>
-        <button className="menu-toggle" onClick={() => switchPanel('menu')} aria-label="Menu">
-          <Menu />
-        </button>
+        <div className="mobile-tools">
+          <button className="menu-toggle" onClick={() => switchPanel('menu')} aria-label="Menu" aria-haspopup="dialog" aria-expanded={panel === 'menu'}>
+            <Menu />
+          </button>
+          <button onClick={() => shopAll(true)} aria-label="Search fabrics"><Search size={20} /></button>
+        </div>
         <a className="wordmark" href="/" aria-label="Pheesah Fabrics home">
           <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
             <filter
@@ -254,7 +312,7 @@ function Store() {
             Pheesah<small>Fabrics</small>
           </span>
         </a>
-        <div>
+        <div className="mast-actions">
           <button onClick={() => shopAll(true)} aria-label="Search fabrics">
             <Search />
           </button>
@@ -263,20 +321,22 @@ function Store() {
             {saved.length > 0 && <b>{saved.length}</b>}
           </button>
           <button
-            aria-label={'My bag, ' + chosen.length + (chosen.length === 1 ? ' fabric' : ' fabrics')}
+            aria-label={'My bag, ' + yardCount + (yardCount === 1 ? ' yard' : ' yards')}
             onClick={() => switchPanel('bag')}
           >
             <ShoppingBag />
             <span>Bag</span>
-            <b key={chosen.length}>{chosen.length}</b>
+            <b key={yardCount}>{yardCount}</b>
           </button>
         </div>
       </header>
       <main>
-        <Rail open={open} shop={() => shopAll()} />
+        <Rail open={open} shop={() => shopAll()} products={products} />
         <Catalogue
           key={collectionKey}
           {...cards}
+          products={products}
+          initialCategory={category}
           query={search}
           setQuery={setSearch}
           viewComparison={() => switchPanel('compare')}
@@ -293,32 +353,36 @@ function Store() {
         <button onClick={() => switchPanel('compare')}>
           Viewing table {compare.length > 0 && '(' + compare.length + ')'}
         </button>
-        <a href={greeting || undefined} target="_blank" rel="noopener noreferrer">
+        <a href={greeting || undefined} onClick={() => recordActivity('whatsapp')} target="_blank" rel="noopener noreferrer">
           <MessageCircle size={17} />
           Chat on WhatsApp
         </a>
       </footer>
-      {panel && (
-        <Dialog key={panel} title={heading} onClose={close} className={'panel ' + panel}>
+      <Dialog open={!!panel} title={heading} onClose={close} onAfterClose={finishNavigation} className={'panel ' + panel}>
           {panel !== 'product' && <h2>{heading}</h2>}
           {panel === 'menu' && (
-            <nav>
+            <nav aria-label="Shop menu">
+              <button onClick={() => navigateTo('rail')}>Fabric rail <ChevronRight /></button>
               <button onClick={() => shopAll()}>
                 All fabrics <ChevronRight />
               </button>
+              <div className="menu-categories">
               {[...new Set(products.map((p) => p.category))].map((type) => (
                 <button key={type} onClick={() => shopAll(false, type)}>
-                  {type}
+                  <img src={products.find(p => p.category === type)?.image} alt="" />
+                  <span>{type}</span>
                   <ChevronRight />
                 </button>
               ))}
+              </div>
+              <button onClick={() => switchPanel('saved')}>Saved fabrics <ChevronRight /></button>
               <button onClick={() => switchPanel('compare')}>
                 Viewing table <ChevronRight />
               </button>
               <button onClick={() => switchPanel('guide')}>
                 How to order <ChevronRight />
               </button>
-              <a href={greeting || undefined} target="_blank" rel="noopener noreferrer">
+              <a href={greeting || undefined} onClick={() => recordActivity('whatsapp')} target="_blank" rel="noopener noreferrer">
                 Chat on WhatsApp <MessageCircle />
               </a>
             </nav>
@@ -327,19 +391,16 @@ function Store() {
             <div className="guide-copy">
               <h3>Ẹ káàbọ̀</h3>
               <p>
-                Move across the rail or swipe to explore. Open a fabric to turn the mannequin and preview
-                both styles. Colours and tailoring are illustrative. Save favourites with the heart or
-                compare up to three pieces on the viewing table.
+                Tap a fabric to see the price and rotate the mannequin. Switch between styles to
+                preview the fabric. Colours and tailoring are illustrative.
               </p>
               <h3>Measure your fabric</h3>
               <p>
-                Pull the tape or enter the number of whole yards. Add pieces to your bag to enquire about
-                several at once.
+                Drag the tape or type the number of whole yards. Add fabrics to your bag to order them together.
               </p>
               <h3>Send your enquiry</h3>
               <p>
-                Open WhatsApp to review and send the fabric links, yardage and prices. Pheesah will
-                confirm stock, delivery and payment with you.
+                Review your selection and send it on WhatsApp. Pheesah will confirm stock, delivery and payment.
               </p>
               <button className="gold" onClick={() => shopAll()}>
                 View all fabrics <ArrowRight />
@@ -358,25 +419,14 @@ function Store() {
                 </p>
                 <p>{active.description}</p>
                 <button
-                  className={'macro ' + (zoom ? 'zoomed' : '')}
-                  aria-label={zoom ? 'Zoom out' : 'Zoom in'}
-                  aria-pressed={zoom}
-                  onPointerMove={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    e.currentTarget.style.setProperty(
-                      '--point',
-                      ((e.clientX - rect.x) / rect.width) * 100 +
-                        '% ' +
-                        ((e.clientY - rect.y) / rect.height) * 100 +
-                        '%',
-                    );
-                  }}
-                  onClick={() => setZoom(!zoom)}
+                  className="macro"
+                  aria-label="Zoom in"
+                  aria-haspopup="dialog"
+                  onClick={() => setZoom(true)}
                 >
                   <img src={active.image} alt={active.name + ' ' + active.category} />
                   <span>
-                    {zoom ? <ZoomOut size={17} /> : <ZoomIn size={17} />}{' '}
-                    {zoom ? 'Close texture' : 'View texture'}
+                    <ZoomIn size={17} /> View texture
                   </span>
                 </button>
                 <Measure yards={qty} setYards={setQty} image={active.image} />
@@ -390,7 +440,7 @@ function Store() {
                   </button>
                   {like(active)}
                 </div>
-                <WhatsApp items={{ [active.id]: qty }}>Enquire on WhatsApp</WhatsApp>
+                <WhatsApp items={{ [active.id]: qty }} products={products} demo={demoMode}>Enquire on WhatsApp</WhatsApp>
                 <div className="secondary">
                   {selection[active.id] > 0 && (
                     <button onClick={() => switchPanel('bag')}>
@@ -406,7 +456,7 @@ function Store() {
                     {compare.includes(active.id) ? 'View comparison' : 'Compare'}
                   </button>
                 </div>
-                {shop.demo && <small>Sample fabric and price · Styling preview only</small>}
+                {demoMode && <small>Sample fabric and price · Styling preview only</small>}
               </section>
               <Preview product={active} />
             </div>
@@ -419,9 +469,9 @@ function Store() {
                 remove={panel === 'compare'}
               />
               {panel === 'compare' && !compare.length && (
-                <p>Use Compare to see up to three fabrics side by side.</p>
+                <EmptyState title="Nothing to compare yet">Choose Compare on up to three fabrics to see them side by side.</EmptyState>
               )}
-              {panel === 'saved' && !saved.length && <p>Tap the heart on any fabric to save it here.</p>}
+              {panel === 'saved' && !saved.length && <EmptyState title="No favourites yet">Tap the heart on a fabric to keep it here.</EmptyState>}
               <div className="tray">
                 <button onClick={() => shopAll()}>All fabrics</button>
                 {panel !== 'compare' && compare.length > 0 && (
@@ -441,7 +491,7 @@ function Store() {
             <>
               {storageError && <p>Your browser cannot keep this selection after you close the page.</p>}
               {!chosen.length ? (
-                <p>Pick a fabric on the rail to start your selection.</p>
+                <EmptyState title="Your bag is empty">Pick a fabric and add the number of yards you need.</EmptyState>
               ) : (
                 <>
                   {chosen.map((p) => (
@@ -449,19 +499,18 @@ function Store() {
                       <button onClick={() => open(p)} aria-label={'View ' + p.name}>
                         <img src={p.image} alt="" />
                       </button>
-                      <div>
+                      <div className="bag-details">
                         <h3>{p.name}</h3>
                         <small>
-                          {p.id} · {money(p.price)} / yard
+                          {money(p.price)} / yard
                         </small>
-                        <Quantity
+                      </div>
+                      <Quantity
                           value={selection[p.id]}
                           onChange={(n) => setSelection((old) => ({ ...old, [p.id]: n }))}
                           label={'Yards of ' + p.name}
                         />
-                      </div>
-                      <div>
-                        <button
+                        <button className="remove-line"
                           aria-label={'Remove ' + p.name}
                           onClick={() =>
                             setSelection((old) => {
@@ -473,8 +522,7 @@ function Store() {
                         >
                           <Trash2 size={17} />
                         </button>
-                        {money(selection[p.id] * p.price)}
-                      </div>
+                      <strong className="line-total">{money(selection[p.id] * p.price)}</strong>
                     </div>
                   ))}
                   <label className="order-note">
@@ -487,16 +535,15 @@ function Store() {
                     />
                   </label>
                   <div className="total">
-                    Fabric total <strong>{money(total)}</strong>
+                    {yardCount} {yardCount === 1 ? 'yard' : 'yards'} in total <strong>{money(total)}</strong>
                   </div>
                   <small>
-                    {shop.demo ? 'Sample prices. ' : ''}Delivery and availability confirmed on WhatsApp.
+                    {demoMode ? 'Sample prices. ' : ''}Delivery and availability confirmed on WhatsApp.
                   </small>
-                  <details>
-                    <summary>Preview WhatsApp message</summary>
-                    <pre>{message}</pre>
-                  </details>
-                  <WhatsApp items={selection} note={note}>
+                  <button className="message-trigger" aria-haspopup="dialog" onClick={() => setShowMessage(true)}>
+                    Preview WhatsApp message <ChevronRight size={18} aria-hidden="true" />
+                  </button>
+                  <WhatsApp items={selection} products={products} demo={demoMode} note={note}>
                     Continue on WhatsApp
                   </WhatsApp>
                 </>
@@ -510,8 +557,21 @@ function Store() {
           <div className="notice" role="status">
             {notice}
           </div>
-        </Dialog>
-      )}
+      </Dialog>
+      <Dialog open={zoom} title={active.name + ' texture'} className="panel texture" onClose={() => setZoom(false)}>
+        <h2>{active.name}</h2>
+        <img className="texture-image" src={active.image} alt={active.name + ' fabric close-up'} />
+        <div className="texture-tools">
+          <button aria-label="Zoom out" onClick={() => setZoom(false)}><ZoomOut size={17} /> Back to fabric</button>
+        </div>
+      </Dialog>
+      <Dialog open={showMessage} title="WhatsApp preview" className="panel message" onClose={() => setShowMessage(false)}>
+        <h2>WhatsApp preview</h2>
+        <pre>{message}</pre>
+        <WhatsApp items={selection} products={products} demo={demoMode} note={note}>
+          Continue on WhatsApp
+        </WhatsApp>
+      </Dialog>
     </>
   );
 }

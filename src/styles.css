@@ -176,18 +176,10 @@ small {
   overscroll-behavior: contain;
   box-shadow: 0 28px 90px #0009;
 }
-.panel::backdrop {
-  background: #0006;
-  backdrop-filter: blur(8px);
-  animation: veil 0.25s both;
-}
 .dialog-content {
   padding: 39px;
   min-height: 100%;
   position: relative;
-}
-.panel:not(.product) {
-  animation: arrive 0.36s var(--ease);
 }
 .dialog-close,
 .like {
@@ -222,21 +214,6 @@ h3 {
   line-height: 1.58;
   color: #595650;
 }
-.panel.menu,
-.panel.bag,
-.panel.guide {
-  width: min(475px, 100%);
-  height: 100dvh;
-  max-height: 100dvh;
-  margin: auto 0 auto auto;
-  border-radius: 0;
-  animation: drawer 0.4s var(--ease);
-}
-.panel.menu {
-  margin-left: 0;
-  margin-right: auto;
-  --slide: -100%;
-}
 .panel nav {
   display: grid;
 }
@@ -258,16 +235,13 @@ h3 {
 .guide-copy p {
   margin-top: 7px;
 }
-.product .dialog-content {
-  padding: 0;
-}
+
 .details {
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
 .spec {
   padding: 50px 35px 26px;
-  animation: arrive 0.43s 0.07s both;
 }
 .reference {
   letter-spacing: 0.14em;
@@ -429,30 +403,18 @@ h3 {
 }
 .line-item {
   display: grid;
-  grid-template-columns: 25% 1fr auto;
-  gap: 12px;
+  grid-template-columns: 22% minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
 }
-.line-item img {
-  width: 100%;
-  border-radius: 5px;
-}
-.line-item div:last-child {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  flex-direction: column;
-  padding-bottom: 9px;
-  font-size: 14px;
-}
-.line-item div:last-child button {
-  width: 40px;
-  height: 40px;
-}
-.line-item .quantity {
-  display: flex;
-  width: max-content;
-  margin-top: 10px;
-}
+.line-item > button:first-child { grid-row: 1/3; align-self: stretch; }
+.line-item img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+.line-item .bag-details { grid-column: 2/4; grid-row: 1; padding-right: 45px; }
+.line-item .bag-details h3 { font: 500 17px/1.25 Body; letter-spacing: -.025em; }
+.line-item .remove-line { grid-column: 3; grid-row: 1; justify-self: end; width: 44px; height: 44px; }
+.line-item .quantity { grid-column: 2; grid-row: 2; width: fit-content; border-radius: 12px; }
+.line-item .quantity :is(input,button) { width: 42px; height: 44px; font-variant-numeric: tabular-nums; }
+.line-item .line-total { grid-column: 3; grid-row: 2; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
 .order-note {
   display: block;
   margin-block: 16px;
@@ -498,6 +460,7 @@ pre {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .catalogue article {
+  overflow-wrap: anywhere;
   position: relative;
   min-width: 0;
 }
@@ -573,17 +536,6 @@ article .like {
   pointer-events: none;
   border-radius: 6px;
 }
-@keyframes veil {
-  from {
-    background-color: transparent;
-    backdrop-filter: none;
-  }
-}
-@keyframes drawer {
-  from {
-    transform: translateX(var(--slide, 100%));
-  }
-}
 
 @media (max-width: 980px) {
   .catalogue {
@@ -597,20 +549,6 @@ article .like {
   }
 }
 @media (max-width: 740px) {
-  .panel {
-    width: 96vw;
-    max-height: 96dvh;
-    border-radius: 10px;
-  }
-  .dialog-content {
-    padding: 25px 18px;
-  }
-  .dialog-close {
-    width: 38px;
-    height: 38px;
-    right: 9px;
-    top: 9px;
-  }
   h2 {
     font-size: 36px;
   }
@@ -644,19 +582,6 @@ article .like {
     font-size: 14px;
     min-height: 46px;
     padding: 12px 15px;
-  }
-  .line-item {
-    gap: 9px;
-    grid-template-columns: 21% 1fr auto;
-  }
-  .line-item h3 {
-    font-size: 21px;
-  }
-  .line-item small {
-    font-size: 11px;
-  }
-  .line-item div:last-child {
-    font-size: 12px;
   }
   .catalogue {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -709,9 +634,6 @@ article .like {
   }
 }
 @media (max-width: 375px) {
-  .line-item .quantity button {
-    width: 32px;
-  }
   .card-options button {
     font-size: 11px;
     gap: 3px;
@@ -791,7 +713,7 @@ body {
   z-index: 10;
 }
 .mast nav,
-.mast > div {
+.mast-actions {
   display: flex;
   align-items: center;
   gap: clamp(18px, 2vw, 38px);
@@ -803,17 +725,17 @@ body {
 .mast nav a {
   min-height: 42px;
 }
-.mast > div {
+.mast-actions {
   justify-self: end;
   gap: 22px;
 }
-.mast > div button {
+.mast-actions button {
   gap: 6px;
 }
-.mast > div svg {
+.mast-actions svg {
   width: 20px;
 }
-.mast > div button:last-of-type {
+.mast-actions button:last-of-type {
   background: var(--dark);
   color: white;
   min-height: 35px;
@@ -822,8 +744,8 @@ body {
   font-size: 13px;
   gap: 10px;
 }
-.mast > div button:last-of-type svg,
-.menu-toggle,
+.mast-actions button:last-of-type svg,
+.mast .mobile-tools,
 .mobile-tip {
   display: none;
 }
@@ -892,36 +814,6 @@ h1 {
   font: 500 clamp(41px, 3.65vw, 72px)/1.05 Body;
   letter-spacing: -0.067em;
   margin: 11px 0 13px;
-}
-.tabs {
-  display: flex;
-  justify-content: center;
-  gap: 28px;
-}
-.tabs button {
-  height: 35px;
-  text-transform: uppercase;
-  font: 500 11px Body;
-  letter-spacing: 0.12em;
-  color: #716e69;
-  position: relative;
-}
-.tabs button:after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 1.6px;
-  background: currentColor;
-  transform: scaleX(0);
-  transition: transform 0.28s;
-}
-.tabs button[aria-pressed='true'] {
-  color: #141310;
-}
-.tabs button[aria-pressed='true']:after {
-  transform: scaleX(1);
 }
 .installation {
   height: var(--drop);
@@ -1074,12 +966,12 @@ h1 {
   color: #67635c;
 }
 .arrow {
-  height: 40px;
-  width: 40px;
+  height: 44px;
+  width: 44px;
   border-radius: 50%;
   border: 1px solid #201a102e;
 }
-.arrow:hover {
+.arrow:hover:not(:disabled) {
   background: #f2ede3;
 }
 .rail-actions {
@@ -1171,6 +1063,8 @@ footer {
   text-decoration: underline;
 }
 .refine fieldset {
+  overflow-wrap: anywhere;
+  min-width: 0;
   border: none;
   border-bottom: 1px solid var(--line);
   margin: 26px 0 0;
@@ -1222,6 +1116,7 @@ footer {
   margin-bottom: 21px;
 }
 .collection h2 {
+  overflow-wrap: anywhere;
   font: 500 clamp(25px, 2.3vw, 44px) Body;
   letter-spacing: -0.05em;
 }
@@ -1241,12 +1136,6 @@ footer {
   border: none;
   background: none;
   height: 40px;
-}
-.collection select {
-  font-size: 14px;
-  height: 42px;
-  border-radius: 28px;
-  padding: 0 14px;
 }
 .catalogue {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1292,13 +1181,17 @@ footer {
 .card:focus-visible {
   outline-offset: -3px;
 }
-.empty {
-  padding: 35px 0;
+.empty-state { display: grid; justify-items: center; text-align: center; padding: 26px 14px; }
+.empty-state h3 { font: 500 20px/1.25 Body; color: #222; letter-spacing: -.035em; }
+.empty-state > svg { width: 106px; margin: 0 0 14px; }
+.empty-state .sample { transform-origin: 60px 65px; transform: rotate(var(--angle, 0deg)); animation: fan-out .55s var(--ease) both; }
+.sample:first-child { --angle: -33deg; }
+.sample:last-of-type { --angle: 33deg; }
+@keyframes fan-out {
+  from { transform: rotate(0deg) translateY(6px); opacity: .4; }
 }
-.empty button {
-  margin-left: 12px;
-  text-decoration: underline;
-}
+.empty-state p, .panel .empty-state p, .desk .empty-state p { max-width: 35ch; font: 14px/1.55 Body; color: #65615b; margin: 7px 0 12px; }
+.empty-state button { min-height: 44px; color: var(--gold); font-size: 14px; font-weight: 500; }
 .filter-switch {
   display: none;
 }
@@ -1336,18 +1229,14 @@ footer {
   cursor: zoom-in;
   transition: height 0.35s;
 }
-.macro.zoomed {
-  height: 310px;
-  cursor: zoom-out;
-}
 .macro img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform-origin: var(--point, center);
+  transition: transform 250ms var(--ease);
 }
-.macro.zoomed img {
-  transform: scale(1.45);
+.macro:hover img {
+  transform: scale(1.06);
 }
 .macro span {
   display: flex;
@@ -1373,7 +1262,7 @@ footer {
     font-size: 13px;
     gap: 14px;
   }
-  .mast > div {
+  .mast-actions {
     gap: 16px;
   }
   .rail {
@@ -1394,10 +1283,12 @@ footer {
   .mast nav {
     display: none;
   }
-  .menu-toggle {
-    display: flex;
-    justify-self: start;
-  }
+  .mast .mobile-tools { display: flex; justify-self: start; }
+  .mast .mobile-tools button, .mast .mast-actions button { min-width: 44px; min-height: 44px; }
+  .mast .mast-actions { gap: 0; }
+  .mast .mast-actions > button:first-child { display: none; }
+  .mast .mobile-tools { margin-left: -10px; }
+  .mast .mast-actions { margin-right: -10px; }
   .announcement {
     font-size: 9px;
   }
@@ -1446,27 +1337,18 @@ footer {
     display: flex;
     flex-direction: column;
   }
-  .refine {
-    position: relative;
-    top: 0;
-    display: none;
-    width: 100%;
-    max-height: none;
-  }
-  .filter-switch,
-  .filtering .refine {
-    display: flex;
-  }
-  .filtering .refine {
-    display: block;
-  }
-  .refine .primary {
-    margin-top: 20px;
-    width: 100%;
-  }
-  .collection-head {
-    flex-wrap: wrap;
-  }
+  .refine { position: static; max-height: none; background: transparent; padding: 0; overflow: visible; }
+  .refine label { min-height: 44px; font-size: 15px; }
+  .refine input[type=checkbox] { width: 19px; height: 19px; }
+  .refine input[type=range] { height: 36px; }
+  .refine fieldset { margin-top: 18px; padding-bottom: 16px; min-width: 0; }
+  .refine legend { font-size: 16px; }
+  .filter-head { margin-right: 56px; font-size: 24px; }
+  .filter-head button { min-height: 40px; }
+  .colors button { width: 100%; max-width: 36px; }
+  .filter-switch { display: flex; min-height: 44px; gap: 6px; }
+  .filter-switch b { background: #171614; color: white; border-radius: 20px; font-size: 12px; padding: 2px 6px; }
+  .collection-head { flex-wrap: wrap; }
   .find {
     flex: 1;
     min-width: 130px;
@@ -1498,33 +1380,33 @@ footer {
   .mast {
     padding-inline: 4vw;
   }
-  .mast > div {
+  .mast-actions {
     gap: 12px;
   }
-  .mast > div button:last-child {
+  .mast-actions button:last-child {
     background: transparent;
     color: inherit;
     min-height: 42px;
     padding: 0;
     position: relative;
   }
-  .mast > div button:last-child svg {
+  .mast-actions button:last-child svg {
     display: block;
   }
-  .mast > div button:last-child span {
+  .mast-actions button:last-child span {
     display: none;
   }
-  .mast > div button b {
+  .mast-actions button b {
     position: absolute;
-    right: -7px;
-    top: 1px;
+    right: 0;
+    top: 0;
     font-size: 10px;
     padding: 1px 5px;
   }
-  .mast > div button {
+  .mast-actions button {
     position: relative;
   }
-  .mast > div svg {
+  .mast-actions svg {
     width: 19px;
   }
   .wordmark {
@@ -1575,10 +1457,6 @@ footer {
     width: 92vw;
     gap: 16px 6px;
   }
-  .arrow {
-    width: 35px;
-    height: 35px;
-  }
   .rail-actions button {
     font-size: 13px;
     padding: 0 17px;
@@ -1589,15 +1467,10 @@ footer {
   .collection-head small {
     display: none;
   }
-  .collection select {
-    font-size: 12px;
-    height: 36px;
-    padding: 0 8px;
-  }
-  .find {
-    order: 4;
-    flex: 100%;
-  }
+  .collection-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+  .collection-head .find { grid-column: 1/-1; grid-row: 2; width: 100%; min-height: 46px; }
+  .collection-head .filter-switch { margin: 0; justify-self: start; grid-column: 1; grid-row: 3; font-size: 14px; gap: 7px; }
+  .collection-head small { display: block; text-align: right; }
   .find input {
     height: 37px;
     font-size: 16px;
@@ -1644,7 +1517,7 @@ footer {
   }
 }
 @media (max-width: 380px) {
-  .mast > div {
+  .mast-actions {
     gap: 8px;
   }
   .wordmark span {
@@ -1742,8 +1615,27 @@ footer {
   color: white;
 }
 .rotate-controls button {
-  height: 42px;
+  min-height: 44px;
   padding: 0 11px;
+}
+summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 8px 0;
+}
+summary::-webkit-details-marker { display: none; }
+details[open] summary svg { transform: rotate(180deg); }
+.arrow svg, summary svg, .panel nav svg {
+  stroke-width: 2.25;
+}
+.arrow:disabled { opacity: .35; }
+.store-loading {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
 }
 .loading {
   position: absolute;
@@ -1800,12 +1692,6 @@ footer {
   }
   .macro {
     height: 68px;
-  }
-  .dialog-close {
-    position: sticky;
-    float: right;
-    top: 10px;
-    margin: 10px 10px -50px 0;
   }
 }
 
@@ -1885,14 +1771,6 @@ footer {
   }
   .studio-tools .file {
     font-size: 13px;
-  }
-}
-@media (min-width: 741px) {
-  .product .dialog-close {
-    position: sticky;
-    float: right;
-    top: 14px;
-    margin: 14px 14px -58px 0;
   }
 }
 /* Keep the order controls in view on shorter displays. */

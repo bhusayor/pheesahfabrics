@@ -36,7 +36,7 @@ test('totals account for every selected yard', () => {
   assert.equal(selectionTotal({}, products), 0);
 });
 
-test('enquiry includes references, quantities, accurate totals and demo qualification', () => {
+test('enquiry includes references, quantities, accurate totals and a clean message', () => {
   const message = enquiryMessage(
     { 'PF-001': 3, 'PF-002': 2 },
     products,
@@ -45,10 +45,18 @@ test('enquiry includes references, quantities, accurate totals and demo qualific
   assert.match(message, /PF-001.*3 yards/);
   assert.match(message, /PF-002.*2 yards/);
   assert.ok(message.includes(money(25500)));
-  assert.match(message, /DEMO ENQUIRY/);
+  assert.doesNotMatch(message, /DEMO ENQUIRY/);
   assert.match(message, /Can you match this for a wedding\?/);
-  assert.match(message, /confirm availability, final pricing and delivery/);
+  assert.match(message, /confirm availability and delivery/);
   assert.equal(enquiryMessage({}, products), '');
+});
+
+test('a single yard shows its amount only once and includes a shareable link', () => {
+  const text = enquiryMessage({ 'PF-001': 1 }, products, '', false, 'https://example.org');
+  assert.equal(text.split(money(5500)).length, 2);
+  assert.match(text, /1 yard ·/);
+  assert.match(text, /example.org\/fabric\/pf-001\//);
+  assert.doesNotMatch(text, /total|×|=/i);
 });
 
 test('WhatsApp link uses the intended recipient and safely encodes a message', () => {

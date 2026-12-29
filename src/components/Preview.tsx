@@ -18,6 +18,9 @@ export default function Preview({ product }: { product: Product }) {
   const rotate = useRef<((degrees: number) => void) | null>(null);
   const current = useRef(angle);
   const photo = file || product.texture || product.image;
+  useEffect(() => {
+    setCrop(product.crop || defaultCrop);
+  }, [product.crop]);
   useEffect(
     () => () => {
       if (file) URL.revokeObjectURL(file);

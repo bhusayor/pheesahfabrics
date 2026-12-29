@@ -1,0 +1,37 @@
+.choice { min-width: 0; }
+.choice > label { margin-bottom: 7px; }
+.choice .choice-trigger {
+  width: 100%; min-width: 0; height: 48px; padding: 0 13px; gap: 9px;
+  border-radius: 12px; border: 1px solid #e3e3e3; background: #fafafa;
+  color: #232321; font: 400 15px Body; text-align: left;
+}
+.choice-trigger span { flex: 1; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.choice-trigger svg:last-child { stroke-width: 2.3; transition: transform .18s ease; }
+.choice-trigger[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.choice-trigger[aria-expanded=true] { border-color: #b69861; box-shadow: 0 0 0 3px #c99d431a; background: #fff; }
+.choice-list {
+  position: fixed; inset: auto; margin: 0; padding: 5px; border: 1px solid #19171218; z-index: 40;
+  background: white; color: #282522; font: 14px/1.4 Body; overflow: auto; overscroll-behavior: contain;
+  border-radius: 15px; box-shadow: 0 12px 35px #3127161c, 0 2px 6px #20170409; scrollbar-width: thin;
+  animation: reveal-choices .17s cubic-bezier(.2,.8,.2,1);
+}
+.choice-list [role=option] {
+  min-height: 44px; cursor: pointer; display: flex; gap: 10px; align-items: center;
+  padding: 9px 12px; border-radius: 10px; overflow-wrap: anywhere;
+}
+.choice-list [role=option] span { flex: 1; }
+.choice-list [aria-selected=true] { color: #80591b; font-weight: 500; background: #fbf6ec; }
+.choice-list [data-active] { box-shadow: inset 0 0 0 1px #b9985e; background: #faf8f3; }
+@keyframes reveal-choices { from { transform: scale(.97); opacity: 0; } }
+.desk-filters .choice { width: 190px; }
+.desk-filters .choice-trigger { font-size: 14px; }
+.collection .choice { flex-shrink: 0; }
+.collection .choice-trigger { background: #fff; font-size: 14px; height: 44px; border-radius: 26px; }
+@media (max-width: 740px) {
+  .collection-head .choice { grid-column: 2; grid-row: 3; }
+}
+@media (max-width: 630px) {
+  .desk-filters .choice { flex: 1; }
+  .desk-filters .choice-trigger { padding: 0 10px; gap: 6px; font-size: 13px; }
+  .desk-filters .choice-trigger svg:first-child { display: none; }
+}

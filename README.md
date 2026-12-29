@@ -16,9 +16,21 @@ The browser tests need Chromium. Run `npx playwright install chromium` if the lo
 
 ## Catalogue
 
-Update `src/data/products.json` and the matching files in `public/images`. Keep each product ID stable and unique. Saved fabrics and the bag reference these IDs in the visitor's local storage. Prices are numeric naira amounts per yard.
+With Supabase configured, the CMS is the catalogue. Only published fabrics appear in the store. An empty catalogue or failed request never substitutes sample products. Without Supabase, update `src/data/products.json` and the matching files in `public/images`. Keep each product ID stable and unique. Saved fabrics and the bag reference these IDs in the visitor's local storage. Prices are numeric naira amounts per yard.
 
 The `image` field supplies the detail view, catalogue and social thumbnail. Use a JPEG accessible at the full public URL. The `tone` field sets the colour filter. Optional numeric `featured` positions order the main rail. Each rail shows up to nine pieces. The full grid lists all fabrics.
+
+## Managing fabrics and photos
+
+Use **Edit** in CMS or Photos to change the fabric details. **Replace** opens a focused photo editor with a mannequin preview and crop controls. Saving photos keeps the current publication status. Deleting a main photo in Photos moves the fabric to Drafts and removes its rail position. Add another photo and publish the draft to bring it back. Removing a mannequin texture leaves the main photo and publication status intact. Deleting a fabric in CMS removes the product and its uploaded photos after confirmation.
+
+## Categories and store activity
+
+Run `supabase/store-tools.sql` in the Supabase SQL Editor after `supabase/schema.sql`. Existing installations only need the new file. Reload the storefront and admin after applying it. New categories can then be saved on the Dashboard before adding any fabrics. Without the migration, a category is saved together with its first fabric. Existing fabric assignments stay intact.
+
+The dashboard refreshes every 30 seconds. A visitor is a distinct daily browser ID. A visible storefront checks in every two minutes. Active browsers have checked in or interacted in the past five minutes. Fabric views count product opens. WhatsApp clicks include chat and enquiry links and do not establish whether a message was sent. The counters are estimates, including any test traffic and automated visits. Browser storage restrictions, multiple devices and Do Not Track can affect counts.
+
+The activity feature uses a daily random ID in local storage, skips browsers with Do Not Track enabled, and sends only this ID and the event type. Data rolls over at midnight in Lagos. Older rows are removed on the next visit. Only admins can fetch the summary. No order notes or contact details go into these counters.
 
 ## Fabric photography and CMS integration
 
@@ -43,6 +55,6 @@ The store uses GSAP for transitions and a lazily loaded Three.js scene for rotat
 3. Build and serve `dist` at the domain root. Serve the generated `/fabric/<id>/index.html` pages before any SPA fallback. A public request for each product needs to return its own HTML and an accessible JPEG. Rebuild when the catalogue changes.
 4. Check a shared product URL in WhatsApp on the public domain. Each enquiry contains the product links and codes. WhatsApp controls whether a thumbnail appears and which link to preview.
 
-The default WhatsApp destination is +2347066979130. The customer reviews and sends the message. Availability, payment and delivery are confirmed with the seller. There is no CMS, stock service or payment integration in this version.
+The default WhatsApp destination is +2347066979130. The customer reviews and sends the message. Availability, payment and delivery are confirmed with the seller. The Supabase CMS foundation lives in `src/components/Admin.tsx` and the one-time database and policy setup is in `supabase/schema.sql`. Open `/admin` to sign in after creating the Auth user and running the SQL file in Supabase SQL Editor.
 
 Image credits and font licences are in `public/image-credits.txt` and `public/fonts`.

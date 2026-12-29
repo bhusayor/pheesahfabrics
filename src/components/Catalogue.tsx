@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, Layers, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
-import products from '../data/products.json';
+import { Check, ArrowDownWideNarrow, ArrowUpNarrowWide, Layers, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import Dialog from './Dialog';
+import Dropdown from './Dropdown';
+import EmptyState from './EmptyState';
 import { money } from '../lib/shop.mjs';
 import { type Product, reduced } from '../lib/textile';
 
-const categories = [...new Set(products.map((p) => p.category))];
-const minimum = Math.min(...products.map((p) => p.price));
-const top = Math.max(...products.map((p) => p.price));
 export type CardsProps = {
   open: (p: Product) => void;
   like: (p: Product) => ReactNode;
@@ -84,112 +83,145 @@ export function Cards({
 }
 
 export default function Catalogue({
+  initialCategory,
   query,
   setQuery,
   viewComparison,
+  products,
   ...cards
-}: CardsProps & { query: string; setQuery: (s: string) => void; viewComparison: () => void }) {
-  const [filters, setFilters] = useState(false);
-  const [sort, setSort] = useState('featured');
-  const [types, setTypes] = useState<string[]>([]);
+}: CardsProps & {
+  initialCategory: string;
+  query: string;
+  setQuery: (s: string) => void;
+  viewComparison: () => void;
+  products: Product[];
+}) {
+  const categories = [...new Set(products.map((p) => p.category))];
+  const minimum = Math.min(...products.map((p) => p.price));
+  const top = Math.max(...products.map((p) => p.price));
+  const [mobile, setMobile] = useState(() => matchMedia('(max-width: 850px)').matches);
+  const [snapshot, setSnapshot] = useState<{ types: string[]; colors: string[]; max: number; query: string }>();
+  const [sort, setSort] = useState('low');
+  const [types, setTypes] = useState<string[]>(initialCategory ? [initialCategory] : []);
+  const tones = [...new Map(products.map(p => [p.tone.toLowerCase(), p])).values()];
   const [max, setMax] = useState(top);
   const [colors, setColors] = useState<string[]>([]);
+  const count = types.length + colors.length + Number(max < top);
+  useEffect(() => {
+    const mq = matchMedia('(max-width: 850px)');
+    const update = () => {
+      setMobile(mq.matches);
+      setSnapshot(undefined);
+    };
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+  function cancel() {
+    if (!snapshot) return;
+    setTypes(snapshot.types);
+    setColors(snapshot.colors);
+    setMax(snapshot.max);
+    setQuery(snapshot.query);
+    setSnapshot(undefined);
+  }
   const list = products.filter(
     (p) =>
       (!types.length || types.includes(p.category)) &&
-      (!colors.length || colors.includes(p.id)) &&
+      (!colors.length || colors.includes(p.tone.toLowerCase())) &&
       p.price <= max &&
       [p.name, p.id, p.category, p.description]
         .join(' ')
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
-  if (sort !== 'featured') list.sort((a, b) => (a.price - b.price) * (sort === 'low' ? 1 : -1));
+  list.sort((a, b) => (a.price - b.price) * (sort === 'low' ? 1 : -1));
   function reset() {
     setQuery('');
     setTypes([]);
     setColors([]);
     setMax(top);
   }
-  return (
-    <section
-      id="collection"
-      aria-labelledby="all"
-      className={'collection ' + (filters ? 'filtering' : '')}
-    >
-      <aside className="refine">
-        <div className="filter-head">
-          Filters<button onClick={reset}>Clear all</button>
-        </div>
-        <fieldset>
-          <legend>Category</legend>
-          {categories.map((type) => (
-            <label key={type}>
-              <input
-                type="checkbox"
-                checked={types.includes(type)}
-                onChange={(e) =>
-                  setTypes(e.target.checked ? [...types, type] : types.filter((t) => t !== type))
-                }
-              />
-              {type}
-              <small>{products.filter((p) => p.category === type).length}</small>
-            </label>
+  function toggleColour(tone: string) {
+    const key = tone.toLowerCase();
+    setColors(old => old.includes(key) ? old.filter(c => c !== key) : [...old, key]);
+  }
+  const refine = (
+    <div className="refine">
+      <div className="filter-head">
+        Filters<button onClick={reset}>Clear all</button>
+      </div>
+      <fieldset>
+        <legend>Category</legend>
+        {categories.map((type) => (
+          <label key={type}>
+            <input
+              type="checkbox"
+              checked={types.includes(type)}
+              onChange={(e) =>
+                setTypes(e.target.checked ? [...types, type] : types.filter((t) => t !== type))
+              }
+            />
+            {type}
+            <small>{products.filter((p) => p.category === type).length}</small>
+          </label>
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>Colour</legend>
+        <div className="colors">
+          {tones.map((p) => (
+            <button
+              key={p.tone}
+              style={{ background: p.tone }}
+              title={p.name}
+              aria-label={'Filter by ' + p.name}
+              aria-pressed={colors.includes(p.tone.toLowerCase())}
+              onClick={() => toggleColour(p.tone)}
+            />
           ))}
-        </fieldset>
-        <fieldset>
-          <legend>Colour</legend>
-          <div className="colors">
-            {products.map((p) => (
-              <button
-                key={p.id}
-                style={{ background: p.tone }}
-                title={p.name}
-                aria-label={'Filter by ' + p.name}
-                aria-pressed={colors.includes(p.id)}
-                onClick={() =>
-                  setColors(colors.includes(p.id) ? colors.filter((c) => c !== p.id) : [...colors, p.id])
-                }
-              />
-            ))}
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>Price per yard</legend>
-          <input
-            type="range"
-            min={minimum}
-            max={top}
-            step="100"
-            value={max}
-            aria-label="Maximum price per yard"
-            onChange={(e) => setMax(+e.target.value)}
-          />
-          <div className="bounds">
-            <span>{money(minimum)}</span>
-            <span>{money(max)}</span>
-          </div>
-        </fieldset>
-        <button className="filter-switch primary" onClick={() => setFilters(false)}>
-          Show {list.length} fabrics
+        </div>
+      </fieldset>
+      {minimum < top && <fieldset>
+        <legend>Price per yard</legend>
+        <input
+          type="range"
+          min={minimum}
+          max={top}
+          step="1"
+          value={max}
+          aria-label="Maximum price per yard"
+          onChange={(e) => setMax(+e.target.value)}
+        />
+        <div className="bounds">
+          <span>{money(minimum)}</span>
+          <span>{money(max)}</span>
+        </div>
+      </fieldset>}
+    </div>
+  );
+  return (
+    <section id="collection" aria-labelledby="all" className="collection">
+      {mobile ? <Dialog className="panel filters" title="Filters" open={!!snapshot} onClose={cancel}>
+        {refine}
+        <button className="apply-filters" onClick={() => setSnapshot(undefined)}>
+          Show {list.length} {list.length === 1 ? 'fabric' : 'fabrics'}
         </button>
-      </aside>
+      </Dialog> : <aside aria-label="Filter fabrics">{refine}</aside>}
       <div className="results">
         <div className="collection-head">
           <h2 id="all" tabIndex={-1}>
-            All fabrics
+            {types.length === 1 ? types[0] : 'All fabrics'}
           </h2>
-          <small>{list.length} pieces</small>
+          <small>{list.length} {list.length === 1 ? 'piece' : 'pieces'}</small>
           <button
             className="filter-switch"
-            aria-expanded={filters}
-            onClick={() => {
-              setFilters(!filters);
-              requestAnimationFrame(() => document.getElementById('collection')?.scrollIntoView());
-            }}
+            aria-haspopup="dialog"
+            aria-expanded={!!snapshot}
+            aria-label="Filters"
+            onClick={() => setSnapshot({ types, colors, max, query })}
           >
             <SlidersHorizontal size={16} />
-            Filters
+            Filters {count > 0 && <b>{count}</b>}
           </button>
           <label className="find">
             <Search size={16} />
@@ -202,21 +234,17 @@ export default function Catalogue({
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          <select aria-label="Sort fabrics" value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="featured">Featured</option>
-            <option value="low">Lowest price</option>
-            <option value="high">Highest price</option>
-          </select>
+          <Dropdown label="Sort fabrics" value={sort} onChange={setSort}
+            options={[
+              { value: 'low', label: 'Lowest price', icon: ArrowUpNarrowWide },
+              { value: 'high', label: 'Highest price', icon: ArrowDownWideNarrow },
+            ]} />
         </div>
         <Cards {...cards} items={list} />
         {!list.length && (
-          <div className="empty">
-            No matching fabrics.{' '}
-            <button onClick={reset}>
-              <X size={15} />
-              Clear filters
-            </button>
-          </div>
+          <EmptyState title="No matching fabrics" action={<button onClick={reset}><X size={15} />Clear filters</button>}>
+            Try a different name, colour or price.
+          </EmptyState>
         )}
         {cards.compare.length > 0 && (
           <div className="tray">

@@ -3,6 +3,15 @@ import AxeBuilder from '@axe-core/playwright';
 import products from '../src/data/products.json' with { type: 'json' };
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+test.beforeEach(async ({ page }) => {
+  // Keep browser tests deterministic while the real storefront can read the live CMS.
+  await page.route('**/rest/v1/rpc/record_store_event', route => route.fulfill({ status: 204 }));
+  await page.route('**/rest/v1/products**', route => route.fulfill({
+    json: products.map(p => ({ ...p, image_path: p.image.split('/').pop(), published: true })),
+  }));
+  await page.route('**/storage/v1/object/public/product-images/**', route =>
+    route.fulfill({ path: 'public/images/' + route.request().url().split('/').pop(), headers: { 'access-control-allow-origin': '*' } }));
+});
 const openStore = async (page: Page) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -70,8 +79,8 @@ test('rail glides, expands and opens a rotatable garment only at purchase', asyn
   await expect(page.getByRole('dialog')).toHaveAccessibleName('Teal Diamond');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await button(page, 'Lace').click();
-  await expect(rail.locator('button')).toHaveCount(4);
+  await expect(page.getByRole('group', { name: 'Rail collection' })).toHaveCount(0);
+  await expect(rail.locator('button')).toHaveCount(9);
 });
 test('mobile swipe and catalogue filters', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -91,9 +100,56 @@ test('mobile swipe and catalogue filters', async ({ page }) => {
   await expect(page.locator('.card')).toHaveCount(1);
   await button(page, 'Clear all').click();
   await button(page, 'Show 12 fabrics').click();
-  await page.getByLabel('Sort fabrics').selectOption('low');
+  const sort = page.getByRole('combobox', { name: 'Sort fabrics' });
+  await sort.click();
+  await expect(page.getByRole('option')).toHaveText(['Lowest price', 'Highest price']);
+  await page.getByRole('option', {name: 'Highest price'}).click();
+  await expect(page.locator('.card').first()).not.toHaveAccessibleName('View Charcoal');
+  await sort.press('Home');
+  await sort.press('Enter');
   await expect(page.locator('.card').first()).toHaveAccessibleName('View Charcoal');
 });
+test('mobile menu, cancelled filters, guide and bag stay in sync', async ({ page }) => {
+  await page.setViewportSize({width: 375, height: 780});
+  await page.goto('/');
+  await button(page, 'Menu').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', {name: 'How to order'}).click();
+  const guide = page.locator('dialog.guide');
+  await expect.poll(async () => {
+    const box = await guide.boundingBox();
+    return Math.abs(box!.y + box!.height / 2 - 390);
+  }).toBeLessThan(2);
+  await button(page, 'View all fabrics').click();
+  await expect(page.locator('#all')).toBeFocused();
+  await button(page, 'Menu').click();
+  await dialog.getByRole('button', {name: 'Luxury Lace'}).click();
+  await expect(page.locator('#all')).toBeFocused();
+  await expect(page.locator('.card')).toHaveCount(4);
+  await button(page, 'Filters').click();
+  await button(page, 'Clear all').click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('.card')).toHaveCount(4);
+  await button(page, 'Add one yard of Emerald Garden').click();
+  await button(page, 'My bag, 1 yard').click();
+  await button(page, 'Increase Yards of Emerald Garden').dblclick();
+  await expect(page.getByRole('spinbutton')).toHaveValue('3');
+  await expect(dialog.locator('.total')).toContainText('3 yards');
+  await page.keyboard.press('Escape');
+  await button(page, 'My bag, 3 yards').click();
+  await button(page, 'Remove Emerald Garden').click();
+  await expect(dialog.getByText('Your bag is empty')).toBeVisible();
+});
+
+test('empty CMS does not replace the shop with demo fabrics', async ({ page }) => {
+  test.skip(!process.env.VITE_SUPABASE_URL && !(await import('vite')).loadEnv('development', process.cwd()).VITE_SUPABASE_URL);
+  await page.route('**/rest/v1/products**', route => route.fulfill({json: []}));
+  await openStore(page);
+  await expect(page.getByText('The rail is empty')).toBeVisible();
+  await expect(page.locator('.card')).toHaveCount(0);
+});
+
 test('local JPEG preview uses a swatch and applies a different texture without submitting it', async ({
   page,
 }) => {
@@ -146,7 +202,7 @@ test('whole yards, persistence and single and multiple WhatsApp links', async ({
   await button(page, 'Shop all fabrics').click();
   await button(page, 'Add one yard of Midnight Navy').click();
   await page.reload();
-  await button(page, 'My bag, 2 fabrics').click();
+  await button(page, 'My bag, 4 yards').click();
   await expect(page.locator('.total')).toContainText('₦35,000');
   await page.locator('textarea').fill('Delivery to Lagos & Ibadan?');
   const url = await link();
@@ -155,7 +211,6 @@ test('whole yards, persistence and single and multiple WhatsApp links', async ({
   for (const part of [
     '₦35,000',
     'Delivery to Lagos & Ibadan?',
-    'DEMO ENQUIRY',
     '/fabric/cs-01/',
     '/fabric/ts-01/',
   ])
@@ -237,7 +292,7 @@ test('keyboard focus and automated accessibility', async ({ page }) => {
   await button(page, 'Add to bag').click();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
-  await button(page, 'My bag, 1 fabric').click();
+  await button(page, 'My bag, 1 yard').click();
   await check();
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 390, height: 844 });

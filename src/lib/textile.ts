@@ -1,5 +1,16 @@
-import type products from '../data/products.json';
-export type Product = (typeof products)[number] & { texture?: string; crop?: Crop };
+export type Product = {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  description: string;
+  image: string;
+  tone: string;
+  featured?: number;
+  softenShadows?: boolean;
+  texture?: string;
+  crop?: Crop;
+};
 
 export type Crop = { x: number; y: number; size: number; repeat: number };
 export const defaultCrop: Crop = { x: 50, y: 50, size: 100, repeat: 3 };
