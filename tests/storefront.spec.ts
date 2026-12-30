@@ -291,6 +291,25 @@ test('all shared URLs have server-rendered metadata and point to the correct thu
     expect((await request.get(image)).headers()['content-type']).toContain('image/jpeg');
   }
 });
+test('an old CMS link opens the fabric and copies its new WhatsApp link', async ({ page, context }) => {
+  test.skip(!(await import('vite')).loadEnv('development', process.cwd()).VITE_SUPABASE_URL);
+  await context.grantPermissions(['clipboard-write', 'clipboard-read']);
+  const id = 'd15c93f0-c4ad-420d-b8fc-c524287f0037';
+  await page.route('**/rest/v1/products**', route => route.fulfill({
+    json: [{ ...products[0], id, name: 'F1', category: 'Senator', image_path: 'TS-01.jpg', published: true }],
+  }));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/fabric/' + id + '/');
+  await expect(page.getByRole('heading', { name: 'F1', exact: true }).last()).toBeVisible();
+  await expect(page).toHaveURL(/\/fabric\/senator-f1-d15c93f0\/$/);
+  await button(page, 'Copy link').click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URL(link).pathname).toBe('/fabric/senator-f1-d15c93f0/');
+  const href = await page.locator('.spec a.whatsapp').getAttribute('href');
+  expect(new URL(href!).searchParams.get('text')).toContain(link);
+  await page.reload();
+  await expect(page.locator('.spec h2')).toHaveText('F1');
+});
 test('whole yards, persistence and single and multiple WhatsApp links', async ({ page }) => {
   await openStore(page);
   await button(page, 'View fabric').click();

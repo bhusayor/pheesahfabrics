@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Heart,
   Layers,
+  Link2,
   Menu,
   MessageCircle,
   Search,
@@ -28,6 +29,8 @@ import type { Product } from './lib/textile';
 import {
   cleanSelection,
   enquiryMessage,
+  fabricReference,
+  findFabric,
   money,
   productPath,
   selectionTotal,
@@ -45,7 +48,8 @@ function stored(key: string) {
     return null;
   }
 }
-const linkedProduct = (items: Product[] = demoProducts) => items.find((p) => productPath(p.id) === location.pathname);
+const linkedProduct = (items: Product[] = demoProducts): Product | undefined =>
+  findFabric(items, location.pathname.match(/^\/fabric\/([^/]+)\/?$/)?.[1]);
 const labels = {
   product: 'Fabric details',
 
@@ -196,6 +200,9 @@ function Storefront({ products, demoMode }: { products: Product[]; demoMode: boo
     return () => window.removeEventListener('popstate', restore);
   }, [products]);
   useEffect(() => {
+    if (panel === 'product' && location.pathname !== productPath(active)) {
+      history.replaceState(history.state, '', productPath(active) + location.search + location.hash);
+    }
     document.title =
       panel === 'product'
         ? active.name + ' · ' + active.category + ' | Pheesah Fabrics'
@@ -233,7 +240,15 @@ function Storefront({ products, demoMode }: { products: Product[]; demoMode: boo
     setQty(1);
     setZoom(false);
     switchPanel('product');
-    history.pushState({ fromShop: true }, '', productPath(p.id));
+    history.pushState({ fromShop: true }, '', productPath(p));
+  }
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(new URL(productPath(active), siteUrl).href);
+      notify('Fabric link copied');
+    } catch {
+      notify('Copy the link from your browser’s address bar.');
+    }
   }
   function close() {
     if (panel === 'product' && history.state?.fromShop) history.back();
@@ -417,7 +432,7 @@ function Storefront({ products, demoMode }: { products: Product[]; demoMode: boo
             <div className="details">
               <section className="spec">
                 <div className="reference">
-                  {active.category} · {active.id}
+                  {active.category} · {fabricReference(active.id)}
                 </div>
                 <h2>{active.name}</h2>
                 <p className="rate">
@@ -460,6 +475,9 @@ function Storefront({ products, demoMode }: { products: Product[]; demoMode: boo
                   >
                     <Layers size={16} />
                     {compare.includes(active.id) ? 'View comparison' : 'Compare'}
+                  </button>
+                  <button onClick={copyLink}>
+                    <Link2 size={16} /> Copy link
                   </button>
                 </div>
                 {demoMode && <small>Sample fabric and price · Styling preview only</small>}

@@ -212,7 +212,7 @@ export default function FabricEditor({ fabric, categories, initialCategory, feat
       <button className="desk-primary" type="submit" disabled={busy || (photosOnly && !image)}>{busy ? 'Saving…' : photosOnly ? 'Save photos' : published ? 'Publish fabric' : 'Save draft'}</button>
       {fabric && !photosOnly && <div className="desk-actions">
         <button className="danger" type="button" disabled={busy} aria-haspopup="dialog" onClick={onDelete}><Trash2 size={16} />Delete fabric</button>
-        {fabric.published && <a href={productPath(id)} target="_blank" rel="noopener noreferrer">View fabric <ArrowUpRight size={16} /></a>}
+        {fabric.published && <a href={productPath(fabric)} target="_blank" rel="noopener noreferrer">View fabric <ArrowUpRight size={16} /></a>}
       </div>}
     </div>
   </form>;

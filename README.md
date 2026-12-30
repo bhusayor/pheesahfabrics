@@ -57,9 +57,15 @@ The store uses GSAP for transitions and a lazily loaded Three.js scene for rotat
 
 1. Replace sample images, descriptions, prices and preview colours. Set `shop.demo` to `false` in `src/config.ts` after verifying the catalogue.
 2. Copy `.env.example` to `.env.local` or set the variables with the hosting provider. Set `VITE_SITE_URL` to the public HTTPS origin, including the protocol. This produces absolute Open Graph links in the built HTML. Vite can infer some hosting URLs on Vercel, Netlify and Cloudflare Pages. Set the explicit origin for a custom domain.
-3. Build and serve `dist` at the domain root. Serve the generated `/fabric/<id>/index.html` pages before any SPA fallback. A public request for each product needs to return its own HTML and an accessible JPEG. Rebuild when the catalogue changes.
+3. On Vercel, deploy the repository including `api/fabric.js` and `vercel.json`. Set the same `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the build and the function. The function reads only published fabrics and serves the HTML and JPEG preview for each link. CMS edits do not need a rebuild. Without Supabase, Vite still builds the sample catalogue pages as static HTML.
 4. Check a shared product URL in WhatsApp on the public domain. Each enquiry contains the product links and codes. WhatsApp controls whether a thumbnail appears and which link to preview.
 
 The default WhatsApp destination is +2347066979130. The customer reviews and sends the message. Availability, payment and delivery are confirmed with the seller. The Supabase CMS foundation lives in `src/components/Admin.tsx` and the one-time database and policy setup is in `supabase/schema.sql`. Open `/admin` to sign in after creating the Auth user and running the SQL file in Supabase SQL Editor.
+
+## Sharing fabrics
+
+Open a published fabric and use **Copy link**. New CMS links use the category, fabric name and a short reference. Old UUID links and renamed fabrics resolve to their current address. The preview uses the main photo, fabric name, category and price per yard. The image URL changes on edits, but social apps may retain their own cached preview.
+
+The homepage uses `public/images/pheesah-share.jpg`. To refresh the design, open `scripts/share-card.html` in Chromium at 1200 × 630 with a device scale of 1 and capture the viewport as a JPEG.
 
 Image credits and font licences are in `public/image-credits.txt` and `public/fonts`.

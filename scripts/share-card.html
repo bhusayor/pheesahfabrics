@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Pheesah Fabrics social card</title>
+<style>
+  @font-face {font-family: Display; src: url(../public/fonts/cormorant-medium.ttf)}
+  @font-face {font-family: Body; src: url(../public/fonts/dm-medium.ttf)}
+  body {margin:0; background:#111; color:#fff6e4}
+  main {
+    width:1200px; height:630px; overflow:hidden; position:relative;
+    display:grid; place-content:center; text-align:center; isolation:isolate;
+  }
+  main::before {
+    content:""; position:absolute; inset:0; z-index:-2;
+    background: center 50% / cover url(../public/images/CS-01.jpg);
+    filter:grayscale(1) brightness(.89) sepia(.1);
+  }
+  main::after {
+    content:""; position:absolute; inset:0; z-index:-1;
+    background:radial-gradient(ellipse,#040302ad,transparent 78%);
+  }
+  aside {
+    position:absolute; width:540px; height:1000px; top:-170px; left:-374px;
+    transform:rotate(22deg); box-shadow:10px 0 32px #000c;
+    background: linear-gradient(90deg,#17100099,transparent 42%,#251600a1 61%,#f8d79433 86%,#120b00b3),
+      right center / cover url(../public/images/LL-01.jpg);
+  }
+  aside:last-child {left:auto; right:-374px; top:-200px; transform:rotate(202deg)}
+  aside::before {
+    content:""; position:absolute; right:0; width:28px; height:100%;
+    background:repeating-linear-gradient(45deg,transparent 0 9px,#bd9755 9px 10px,transparent 10px 20px),
+      repeating-linear-gradient(-45deg,transparent 0 9px,#bd9755 9px 10px,transparent 10px 20px),#17130f;
+    border-inline:4px double #e3c686;
+  }
+  img {
+    width:112px; margin:auto;
+    filter:invert(1) grayscale(1) brightness(2.65) sepia(1) saturate(3);
+    mix-blend-mode:screen;
+  }
+  h1 {margin:24px 0 10px; font: 104px/1 Display; letter-spacing:.05em; padding-left:.05em}
+  div {font:32px Body; letter-spacing:.46em; padding-left:.46em; color:#f5cd79;
+    display:flex; align-items:center; justify-content:center; gap:22px}
+  div::before,div::after {content:""; width:90px; height:2px; background:#c89d51}
+</style>
+<main>
+  <aside></aside>
+  <img alt="" src="../public/images/logo.png">
+  <h1>PHEESAH</h1>
+  <div>FABRICS</div>
+  <aside></aside>
+</main>
+</html>

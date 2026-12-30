@@ -397,7 +397,8 @@ h3 {
 }
 .secondary {
   justify-content: center;
-  gap: 23px;
+  flex-wrap: wrap;
+  gap: 0 20px;
 }
 .secondary button,
 .back {

@@ -1,5 +1,11 @@
 {
+  "functions": {
+    "api/fabric.js": { "includeFiles": "dist/index.html" }
+  },
   "rewrites": [
+    { "source": "/fabric/:slug/", "destination": "/api/fabric?slug=:slug" },
+    { "source": "/fabric/:slug", "destination": "/api/fabric?slug=:slug" },
+    { "source": "/share/:slug.jpg", "destination": "/api/fabric?slug=:slug&photo=1" },
     { "source": "/admin", "destination": "/index.html" },
     { "source": "/admin/", "destination": "/index.html" },
     { "source": "/admin/:path*", "destination": "/index.html" }
