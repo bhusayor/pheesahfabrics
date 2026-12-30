@@ -74,12 +74,38 @@ test('categories start blank and a new name and colour carry into the saved fabr
   await expect(editor.locator('.tone-options button')).toHaveCount(10);
   await click('Wine');
   await expect(editor.getByLabel('Custom colour')).toHaveValue('#812445');
+  await expect(editor.getByRole('combobox', {name: 'Visibility'})).toHaveText('Published');
+  await click('Open colour picker');
+  await expect(editor.locator('.react-colorful')).toBeVisible();
+  await editor.getByLabel('Custom colour').fill('a11d44');
   await editor.getByLabel('Fabric name').fill('Crimson');
   await editor.getByLabel('Price per yard').fill('20000');
+  await expect(editor.locator('.turntable')).toHaveAttribute('aria-busy', 'false');
+  const mannequin = editor.locator('.turntable canvas');
+  await expect(mannequin).toHaveAccessibleName(/Neutral fabric/);
+  const neutral = await mannequin.screenshot();
+  await expect(editor.locator('input[type=range]')).toHaveCount(0);
   await editor.locator('input[type=file]').first().setInputFiles('public/images/LL-01.jpg');
-  await click('Save draft');
-  await expect(page.getByText('Draft saved.')).toBeVisible();
-  expect(products[0]).toMatchObject({name: 'Crimson', category: 'Handwoven', tone: '#812445'});
+  await expect(mannequin).toHaveAccessibleName(/Crimson/);
+  await expect(editor.locator('input[type=file]')).toHaveCount(1);
+  await expect(editor.locator('.turntable')).toHaveAttribute('aria-busy', 'false');
+  expect((await mannequin.screenshot()).equals(neutral)).toBe(false);
+  await click('Female');
+  await click('Rotate right');
+  await expect(editor.locator('.turntable canvas')).toHaveAttribute('aria-valuenow', '33');
+  await expect(editor.locator('.turntable')).toHaveAttribute('aria-busy', 'false');
+  expect(products).toHaveLength(0);
+  await page.setViewportSize({width: 320, height: 740});
+  await editor.locator('.react-colorful').scrollIntoViewIfNeeded();
+  expect(await editor.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.setViewportSize({width: 1366, height: 900});
+  await editor.locator('.main-upload').scrollIntoViewIfNeeded();
+  const square = (await editor.locator('.photo-picker span').boundingBox())!;
+  expect(Math.abs(square.height - square.width)).toBeLessThan(1);
+  await expect.poll(async () => (await editor.locator('.turntable').boundingBox())!.x).toBeGreaterThan(650);
+  await click('Publish fabric');
+  await expect(page.getByText('Fabric published.')).toBeVisible();
+  expect(products[0]).toMatchObject({name: 'Crimson', category: 'Handwoven', tone: '#a11d44', published: true});
   await click('Dashboard');
   await expect(page.locator('.category-cover img')).toHaveCount(1);
 });
@@ -88,6 +114,31 @@ const fabric = {
   id: 'abc', name: 'Silk', category: 'Luxury', price: 12000, description: 'Fabric', published: true,
   updated_at: '2026-12-29T11:00:00Z', image_path: 'abc/main.jpg', texture_path: 'abc/texture.jpg', featured: 1,
 };
+
+test('rail accepts multiple fabrics in selection order and enforces nine spaces', async ({page}) => {
+  const { products, click } = await workspace(page, Array.from({length: 10}, (_, i) => ({
+    ...fabric, id: String(i), name: 'Lace ' + i, featured: i < 7 ? i + 1 : null,
+  })));
+  await click('Fabric rail');
+  await page.getByLabel('Select Lace 8').check();
+  await page.getByLabel('Select Lace 7').check();
+  await expect(page.getByLabel('Select Lace 9')).toBeDisabled();
+  await click('Add to rail');
+  await expect(page.getByText('9 of 9')).toBeVisible();
+  expect(products[8].featured).toBe(8);
+  expect(products[7].featured).toBe(9);
+  expect(products[9].featured).toBeNull();
+  await page.getByLabel('Unpin Lace 7').check();
+  await page.getByLabel('Unpin Lace 8').check();
+  const checkbox = (await page.getByLabel('Unpin Lace 8').boundingBox())!;
+  const thumb = (await page.getByRole('button', {name: 'Edit Lace 8'}).locator('img').boundingBox())!;
+  expect(checkbox.x).toBeLessThan(thumb.x);
+  await click('Remove from rail (2)');
+  await expect(page.getByText('7 of 9')).toBeVisible();
+  expect(products[7].featured).toBeNull();
+  expect(products[8].featured).toBeNull();
+  expect(products).toHaveLength(10);
+});
 
 test('replace, remove and restore photos without losing product details, then delete the fabric', async ({page}) => {
   const { products, click, removed } = await workspace(page, [{...fabric}]);

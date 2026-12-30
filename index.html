@@ -6,10 +6,24 @@
     <meta name="theme-color" content="#fbfaf7" />
     <meta name="description" content="Shop Senator fabrics and lace by the yard at Pheesah Fabrics. Order on WhatsApp." />
     <link rel="icon" type="image/png" href="/images/logo.png" />
+    <link rel="stylesheet" href="/src/arrival.css" />
     <title>Pheesah Fabrics — Senator fabrics &amp; lace</title>
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+        document.documentElement.dataset.reload = 'true';
+      }
+    </script>
+    <div id="arrival" role="status" aria-label="Loading Pheesah Fabrics">
+      <div class="woven-mark" aria-hidden="true">
+        <img src="/images/logo.png" alt="" width="58" height="90" />
+        <div class="loom"><i></i><i></i><i></i><i></i><i></i></div>
+        <span>Pheesah</span>
+        <small>Fabrics</small>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

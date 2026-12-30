@@ -8,7 +8,7 @@ import Activity from './Activity';
 import './dashboard.css';
 
 type Group = { name: string; fabrics: Fabric[] };
-const colours = ['#168371', '#cc943d', '#8070ca', '#d16a58', '#5d80b3'];
+const colours = ['#168371', '#f4bc33', '#8070ca', '#d16a58', '#5d80b3'];
 
 function Mix({ groups, total }: { groups: Group[]; total: number }) {
   const [hovered, setHovered] = useState<number>();

@@ -20,8 +20,8 @@
   padding: 9px 12px; border-radius: 10px; overflow-wrap: anywhere;
 }
 .choice-list [role=option] span { flex: 1; }
-.choice-list [aria-selected=true] { color: #80591b; font-weight: 500; background: #fbf6ec; }
-.choice-list [data-active] { box-shadow: inset 0 0 0 1px #b9985e; background: #faf8f3; }
+.choice-list [aria-selected=true] { color: var(--dark); font-weight: 500; background: #fff6da; }
+.choice-list [data-active] { box-shadow: inset 0 0 0 1px var(--gold); background: #fffbef; }
 @keyframes reveal-choices { from { transform: scale(.97); opacity: 0; } }
 .desk-filters .choice { width: 190px; }
 .desk-filters .choice-trigger { font-size: 14px; }

@@ -9,7 +9,8 @@ export default function Preview({ product }: { product: Product }) {
   const [angle, setAngle] = useState(-12);
   const [file, setFile] = useState('');
   const [error, setError] = useState('');
-  const [crop, setCrop] = useState(product.crop || defaultCrop);
+  const [studioCrop, setCrop] = useState(product.crop || defaultCrop);
+  const crop = studio ? studioCrop : product.crop || defaultCrop;
   const [loading, setLoading] = useState(true);
   const ref = useRef<HTMLCanvasElement>(null);
   const tileRef = useRef<HTMLCanvasElement>(null);
@@ -17,9 +18,10 @@ export default function Preview({ product }: { product: Product }) {
   const drag = useRef<{ x: number; angle: number } | null>(null);
   const rotate = useRef<((degrees: number) => void) | null>(null);
   const current = useRef(angle);
-  const photo = file || product.texture || product.image;
+  const photo = file || product.image;
+  const flatten = !file && !!product.softenShadows;
   useEffect(() => {
-    setCrop(product.crop || defaultCrop);
+    if (studio) setCrop(product.crop || defaultCrop);
   }, [product.crop]);
   useEffect(
     () => () => {
@@ -45,7 +47,7 @@ export default function Preview({ product }: { product: Product }) {
         try {
           const { mountForm } = await import('../lib/tailor');
           if (cancel.signal.aborted) return;
-          const draw = await mountForm(canvas, product, female, photo, crop, cancel.signal);
+          const draw = await mountForm(canvas, flatten, female, photo, crop, cancel.signal);
           if (!cancel.signal.aborted) {
             rotate.current = draw;
             draw(current.current);
@@ -62,14 +64,14 @@ export default function Preview({ product }: { product: Product }) {
           }
         }
       },
-      file ? 160 : 0,
+      file || photo.startsWith('blob:') ? 120 : 0,
     );
     return () => {
       clearTimeout(timer);
       cancel.abort();
       rotate.current = null;
     };
-  }, [product, female, photo, crop, file]);
+  }, [flatten, female, photo, crop, file]);
   function turn(value: number) {
     const next = ((((value + 180) % 360) + 360) % 360) - 180;
     current.current = next;
@@ -81,7 +83,7 @@ export default function Preview({ product }: { product: Product }) {
       <div className="turntable" aria-busy={loading}>
         <div className="styles" role="group" aria-label="Garment style">
           {['Male', 'Female'].map((label, i) => (
-            <button key={label} aria-pressed={female === !!i} onClick={() => setFemale(!!i)}>
+            <button type="button" key={label} aria-pressed={female === !!i} onClick={() => setFemale(!!i)}>
               {label}
             </button>
           ))}
@@ -95,7 +97,7 @@ export default function Preview({ product }: { product: Product }) {
           hidden={!!error}
           ref={ref}
           aria-label={
-            (file ? 'Uploaded photo' : product.name) +
+            (!photo ? 'Neutral fabric' : file ? 'Uploaded photo' : product.name) +
             ' on a ' +
             (female ? 'female' : 'male') +
             ' mannequin. Drag or use arrow keys to rotate.'
@@ -136,18 +138,18 @@ export default function Preview({ product }: { product: Product }) {
         />
         {error ? (
           <div className="fallback">
-            <img src={photo} alt={product.name} />
-            <p>{error}</p>
+            {photo && <img src={photo} alt={product.name} />}
+            <p>{photo ? error : 'Enable WebGL to preview the mannequin.'}</p>
           </div>
         ) : (
           <div className="rotate-controls">
-            <button aria-label="Rotate left" onClick={() => turn(angle - 45)}>
+            <button type="button" aria-label="Rotate left" onClick={() => turn(angle - 45)}>
               <RotateCcw size={17} />
             </button>
-            <button aria-label="Reset rotation" title="Reset rotation" onClick={() => turn(0)}>
+            <button type="button" aria-label="Reset rotation" title="Reset rotation" onClick={() => turn(0)}>
               Drag to rotate · 360°
             </button>
-            <button aria-label="Rotate right" onClick={() => turn(angle + 45)}>
+            <button type="button" aria-label="Rotate right" onClick={() => turn(angle + 45)}>
               <RotateCw size={17} />
             </button>
           </div>
@@ -195,7 +197,7 @@ export default function Preview({ product }: { product: Product }) {
                   />
                 </label>
               ))}
-              <button
+              <button type="button"
                 onClick={() => {
                   setFile('');
                   setCrop(product.crop || defaultCrop);
@@ -205,7 +207,7 @@ export default function Preview({ product }: { product: Product }) {
                 Restore sample
               </button>
               {!error && (
-                <button
+                <button type="button"
                   onClick={async () => {
                     const tile = await swatch(file, crop);
                     const a = document.createElement('a');

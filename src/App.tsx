@@ -11,7 +11,6 @@ import {
   ShoppingBag,
   Trash2,
   ZoomIn,
-  ZoomOut,
 } from 'lucide-react';
 import { demoProducts, loadPublishedProducts } from './lib/catalogue';
 import Dialog from './components/Dialog';
@@ -20,6 +19,7 @@ import Measure from './components/Measure';
 import Rail from './components/Rail';
 import Catalogue, { Cards } from './components/Catalogue';
 import Preview, { studio } from './components/Preview';
+import PhotoViewer from './components/PhotoViewer';
 import Admin from './components/Admin';
 import EmptyState from './components/EmptyState';
 import { recordActivity, useStoreActivity } from './lib/activity';
@@ -112,15 +112,21 @@ function Store() {
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
   }, []);
-  if (failed || live?.length === 0) return <main className="store-loading">
-    <EmptyState title={failed ? 'We couldn’t load the fabrics' : 'The rail is empty'}
-      action={failed ? <button onClick={() => location.reload()}>Try again</button> :
-        <a className="gold" href={greeting || undefined} onClick={() => recordActivity('whatsapp')}>Chat on WhatsApp</a>}>
-      {failed ? 'Check your connection and try again.' : 'Ask Pheesah about upcoming fabrics on WhatsApp.'}
+  if (failed) return <main className="store-loading">
+    <EmptyState title="We couldn’t load the fabrics"
+      action={<button onClick={() => location.reload()}>Try again</button>}>
+      Check your connection and try again.
     </EmptyState>
   </main>;
-  if (live === undefined) return <p className="store-loading" role="status">Loading fabrics…</p>;
-  return <Storefront products={live ?? demoProducts} demoMode={shop.demo && !live} />;
+  if (live === undefined) return <main data-booting className="store-loading" aria-busy="true" />;
+  const products = live ?? (shop.demo ? demoProducts : []);
+  if (products.length === 0) return <main className="store-loading">
+    <EmptyState title="The rail is empty"
+      action={<a className="gold" href={greeting || undefined} onClick={() => recordActivity('whatsapp')}>Chat on WhatsApp</a>}>
+      Ask Pheesah about upcoming fabrics on WhatsApp.
+    </EmptyState>
+  </main>;
+  return <Storefront products={products} demoMode={shop.demo && !live} />;
 }
 
 function Storefront({ products, demoMode }: { products: Product[]; demoMode: boolean }) {
@@ -304,7 +310,7 @@ function Storefront({ products, demoMode }: { products: Product[]; demoMode: boo
               height="100%"
               colorInterpolationFilters="sRGB"
             >
-              <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 .8 0 0 0 0 .38 0 0 -1.28 1.28 0" />
+              <feColorMatrix type="matrix" values="0 0 0 0 .957 0 0 0 0 .737 0 0 0 0 .2 0 0 -1.28 1.28 0" />
             </filter>
           </svg>
           <img src="/images/logo.png" alt="" />
@@ -389,7 +395,7 @@ function Storefront({ products, demoMode }: { products: Product[]; demoMode: boo
           )}
           {panel === 'guide' && (
             <div className="guide-copy">
-              <h3>Ẹ káàbọ̀</h3>
+              <h3>Welcome</h3>
               <p>
                 Tap a fabric to see the price and rotate the mannequin. Switch between styles to
                 preview the fabric. Colours and tailoring are illustrative.
@@ -420,13 +426,13 @@ function Storefront({ products, demoMode }: { products: Product[]; demoMode: boo
                 <p>{active.description}</p>
                 <button
                   className="macro"
-                  aria-label="Zoom in"
+                  aria-label="View photo"
                   aria-haspopup="dialog"
                   onClick={() => setZoom(true)}
                 >
                   <img src={active.image} alt={active.name + ' ' + active.category} />
                   <span>
-                    <ZoomIn size={17} /> View texture
+                    <ZoomIn size={17} /> View photo
                   </span>
                 </button>
                 <Measure yards={qty} setYards={setQty} image={active.image} />
@@ -558,12 +564,8 @@ function Storefront({ products, demoMode }: { products: Product[]; demoMode: boo
             {notice}
           </div>
       </Dialog>
-      <Dialog open={zoom} title={active.name + ' texture'} className="panel texture" onClose={() => setZoom(false)}>
-        <h2>{active.name}</h2>
-        <img className="texture-image" src={active.image} alt={active.name + ' fabric close-up'} />
-        <div className="texture-tools">
-          <button aria-label="Zoom out" onClick={() => setZoom(false)}><ZoomOut size={17} /> Back to fabric</button>
-        </div>
+      <Dialog open={zoom} title={active.name + ' photo'} className="panel texture" onClose={() => setZoom(false)}>
+        <PhotoViewer name={active.name} image={active.image} close={() => setZoom(false)} />
       </Dialog>
       <Dialog open={showMessage} title="WhatsApp preview" className="panel message" onClose={() => setShowMessage(false)}>
         <h2>WhatsApp preview</h2>

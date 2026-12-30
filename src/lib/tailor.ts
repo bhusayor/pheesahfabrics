@@ -22,7 +22,7 @@ function anatomy(female: boolean) {
   return bodies.get(key)!;
 }
 
-import { swatch, type Crop, type Product } from './textile';
+import { swatch, type Crop } from './textile';
 
 // Horizontal sections of the pattern, in garment coordinates.
 // Each section defines height, half width, half depth and optional x and z offsets.
@@ -336,16 +336,25 @@ function mannequin(female: boolean, texture: T.CanvasTexture, figure: T.BufferGe
   return model;
 }
 
+function neutralCloth() {
+  const cloth = document.createElement('canvas');
+  cloth.width = cloth.height = 8;
+  const ctx = cloth.getContext('2d')!;
+  ctx.fillStyle = '#e4dfd5';
+  ctx.fillRect(0, 0, 8, 8);
+  return cloth;
+}
+
 export async function mountForm(
   canvas: HTMLCanvasElement,
-  product: Product,
+  flatten: boolean,
   female: boolean,
   photo: string,
   crop: Crop,
   signal: AbortSignal,
 ) {
   const [image, figure] = await Promise.all([
-    swatch(photo, crop, photo === product.image && !!product.softenShadows),
+    photo ? swatch(photo, crop, flatten) : neutralCloth(),
     anatomy(female),
   ]);
   signal.throwIfAborted();

@@ -8,7 +8,6 @@ export type Product = {
   tone: string;
   featured?: number;
   softenShadows?: boolean;
-  texture?: string;
   crop?: Crop;
 };
 
@@ -100,7 +99,7 @@ function mirror(n: number) {
 
 export async function drape(front: HTMLCanvasElement, side: HTMLCanvasElement, product: Product) {
   const [tile, full, profile] = await Promise.all([
-    swatch(product.texture || product.image, product.crop, !!product.softenShadows && !product.texture),
+    swatch(product.image, product.crop, !!product.softenShadows),
     plateFor(false),
     plateFor(true),
   ]);

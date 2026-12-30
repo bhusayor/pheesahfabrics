@@ -42,9 +42,8 @@ export function toProduct(product: RemoteProduct): Product {
     price: product.price,
     description: product.description,
     image: publicProductImage(product.image_path),
-    texture: product.texture_path ? publicProductImage(product.texture_path) : undefined,
     crop: product.crop || undefined,
-    tone: product.tone && CSS.supports('color', product.tone) ? product.tone : '#c9a15a',
+    tone: product.tone && CSS.supports('color', product.tone) ? product.tone : '#f4bc33',
     featured: product.featured ?? undefined,
   };
 }

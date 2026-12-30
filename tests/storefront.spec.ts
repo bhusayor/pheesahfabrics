@@ -16,6 +16,24 @@ const openStore = async (page: Page) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
 };
+test('entering and refreshing use different motion while loading the catalogue', async ({page}) => {
+  test.skip(!(await import('vite')).loadEnv('development', process.cwd()).VITE_SUPABASE_URL);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  for (const reload of [false, true]) {
+    let resume!: () => void;
+    const hold = new Promise<void>(resolve => { resume = resolve; });
+    await page.route('**/rest/v1/products**', async route => {
+      await hold;
+      await route.fulfill({json: []});
+    });
+    if (reload) await page.reload(); else await page.goto('/');
+    await expect(page.locator('#arrival')).toBeVisible();
+    await expect(page.locator(reload ? '.loom i:first-child' : '.woven-mark img')).toHaveCSS('animation-name', reload ? 'weave' : 'unroll');
+    resume();
+    await expect(page.locator('#arrival')).toBeHidden();
+    await expect(page.locator('.empty-state .sample').first()).toHaveCSS('animation-name', /fan-rest/);
+  }
+});
 test('rail glides, expands and opens a rotatable garment only at purchase', async ({ page }) => {
   const models: string[] = [];
   page.on('response', (r) => {
@@ -82,6 +100,82 @@ test('rail glides, expands and opens a rotatable garment only at purchase', asyn
   await expect(page.getByRole('group', { name: 'Rail collection' })).toHaveCount(0);
   await expect(rail.locator('button')).toHaveCount(9);
 });
+test('a lone cloth swings after loading and responds to movement even with one price', async ({ page }) => {
+  test.skip(!(await import('vite')).loadEnv('development', process.cwd()).VITE_SUPABASE_URL);
+  const item = products[0];
+  await page.route('**/rest/v1/products**', route => route.fulfill({
+    json: [{ ...item, image_path: item.image.split('/').pop(), published: true }],
+  }));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const hanger = page.locator('.hanger.ready');
+  await expect(hanger).toHaveCSS('animation-name', 'hang-fabric');
+  const slot = page.locator('.slot');
+  await slot.hover({ position: { x: 25, y: 125 } });
+  await expect(hanger).not.toHaveCSS('transform', 'none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(hanger).toHaveCSS('animation-name', 'none');
+  await expect(hanger).toHaveCSS('transform', 'none');
+  await button(page, 'Shop all fabrics').click();
+  await page.getByLabel('Minimum price per yard').fill(String(item.price + 1));
+  await expect(page.locator('.card')).toHaveCount(0);
+  await button(page, 'Clear all').click();
+  await expect(page.locator('.card')).toHaveCount(1);
+});
+
+test('per-yard price limits work separately, together and across mobile apply and cancel', async ({ page }) => {
+  await openStore(page);
+  await button(page, 'Shop all fabrics').click();
+  const min = page.getByLabel('Minimum price per yard', { exact: true });
+  const max = page.getByLabel('Maximum price per yard', { exact: true });
+  const cards = page.locator('.card');
+  await min.fill('₦9,500');
+  await expect(cards).toHaveCount(7);
+  await max.fill('9800');
+  await expect(cards).toHaveCount(2);
+  await min.clear();
+  await expect(cards).toHaveCount(7);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button(page, 'Filters').click();
+  await min.fill('10000');
+  await expect(page.getByText(/Maximum must be/)).toBeVisible();
+  await expect(button(page, 'Show 0 fabrics')).toBeDisabled();
+  await min.fill('9500');
+  await max.fill('9500');
+  await button(page, 'Show 1 fabric').click();
+  await expect(cards).toHaveCount(1);
+  await button(page, 'Filters').click();
+  await button(page, 'Clear all').click();
+  await page.keyboard.press('Escape');
+  await expect(cards).toHaveCount(1);
+  await button(page, 'Filters').click();
+  await expect(min).toHaveValue('9500');
+  await expect(max).toHaveValue('9500');
+  await button(page, 'Clear all').click();
+  await button(page, 'Show 12 fabrics').click();
+  await expect(cards).toHaveCount(12);
+});
+
+test('touch drag tilts the hanger and advances the rail once without opening a product', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const front = page.locator('.front');
+  const hanger = front.locator('.hanger.ready');
+  // Raw touch events bypass Playwright's checks for an overlay covering the target.
+  await expect(page.locator('#arrival')).toBeHidden();
+  const y = (await hanger.boundingBox())!.y + 130;
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y }] });
+  await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 90, y }] });
+  await expect(hanger).not.toHaveCSS('transform', 'none');
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(front).toHaveAccessibleName(/Warm Sand/);
+  await expect(page.locator('[data-dragging]')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 test('mobile swipe and catalogue filters', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openStore(page);
@@ -187,8 +281,20 @@ test('all shared URLs have server-rendered metadata and point to the correct thu
 test('whole yards, persistence and single and multiple WhatsApp links', async ({ page }) => {
   await openStore(page);
   await button(page, 'View fabric').click();
+  await button(page, 'View photo').click();
+  const viewer = page.locator('.photo-window');
   await button(page, 'Zoom in').click();
+  await expect(page.locator('.photo-controls output')).toHaveText('2×');
+  expect(await viewer.evaluate(el => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight)).toBe(true);
+  const start = await viewer.evaluate(el => el.scrollLeft);
+  await viewer.hover();
+  await page.mouse.down();
+  const bounds = (await viewer.boundingBox())!;
+  await page.mouse.move(bounds.x + bounds.width / 3, bounds.y + bounds.height / 2, { steps: 5 });
+  await page.mouse.up();
+  expect(await viewer.evaluate(el => el.scrollLeft)).toBeGreaterThan(start);
   await button(page, 'Zoom out').click();
+  await button(page, 'Back to fabric').click();
   await page.getByLabel('Measure fabric in whole yards').press('ArrowRight');
   await expect(page.getByRole('spinbutton')).toHaveValue('2');
   await page.getByRole('spinbutton').fill('3');

@@ -14,7 +14,7 @@
 .stock-cards button {
   position: relative; overflow: hidden; display: grid; justify-content: stretch; justify-items: start;
   text-align: left; gap: 18px; background: #1b1b1c; color: white;
-  --thread: #f2c878; border-color: transparent; transition: box-shadow .25s ease;
+  --thread: var(--gold); border-color: transparent; transition: box-shadow .25s ease;
 }
 .stock-cards button:nth-child(2) { background: #e0f3ed; --thread: #167a66; color: #153c35; }
 .stock-cards button:nth-child(3) { background: #efecfc; --thread: #7157b3; color: #392964; }
@@ -27,7 +27,7 @@
   stroke-width: .85px; transition: transform .55s var(--ease); pointer-events: none;
 }
 .desk .stock-cards button:hover:not(:disabled) { color: #131313; box-shadow: 0 6px 16px #20170a12; }
-.desk .stock-cards button:first-child:hover:not(:disabled) { color: #f2c878; }
+.desk .stock-cards button:first-child:hover:not(:disabled) { color: var(--gold); }
 .stock-cards button:hover .threads { transform: scale(1.1) translateX(-5px); }
 .stock-cards button:hover > svg:not(.threads) { transform: translate(2px, -2px); }
 .board .board-card h2 { font-size: 20px; }
@@ -43,7 +43,7 @@
 .activity dt svg { width: 18px; height: 18px; color: #6759b3; }
 .activity dl div:nth-child(2) svg { color: #12816a; }
 .activity dl div:nth-child(3) svg { color: #346cad; }
-.activity dl div:nth-child(4) svg { color: #a5661d; }
+.activity dl div:nth-child(4) svg { color: var(--gold); }
 .activity dd { font: 500 28px/1.15 Body; letter-spacing: -.045em; font-variant-numeric: tabular-nums; margin: 5px 0 0 27px; }
 .activity small { font-size: 12px; }
 .activity > small { border-top: 1px solid var(--border); padding-top: 12px; }

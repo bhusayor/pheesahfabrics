@@ -99,7 +99,7 @@ export default function Admin() {
         <p role="alert">{access}</p>
         <button onClick={() => setRetry(retry + 1)}>Retry</button>
         <button onClick={() => supabase?.auth.signOut()}>Sign out</button>
-      </section> : <p role="status">Checking access…</p>}
+      </section> : <p role="status" data-booting>Checking access…</p>}
   </main>;
 }
 
@@ -113,6 +113,7 @@ function Workspace({ user }: { user: User }) {
   const [showTexture, setShowTexture] = useState(false);
   const [confirmation, setConfirmation] = useState<'discard' | 'signout' | null>(null);
   const [items, setItems] = useState<Fabric[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
   const [categoryNames, setCategoryNames] = useState<string[] | null>(null);
   const [pendingCategory, setPendingCategory] = useState('');
   const [creating, setCreating] = useState(false);
@@ -158,6 +159,7 @@ function Workspace({ user }: { user: User }) {
     setEditing(edit);
     setPendingCategory('');
     if (section !== next) {
+      setSelected([]);
       setSection(next);
       window.scrollTo(0, 0);
     }
@@ -203,6 +205,10 @@ function Workspace({ user }: { user: User }) {
 
   const published = items.filter(p => p.published);
   const featured = published.filter(p => p.featured !== null).sort((a, b) => a.featured! - b.featured!);
+  const available = published.filter(p => p.featured === null);
+  const chosen = selected.flatMap(id => available.filter(p => p.id === id));
+  const unpin = featured.filter(item => selected.includes(item.id));
+  const remaining = 9 - featured.length;
   const categories = [...new Set([...(categoryNames ?? []), ...items.map(p => p.category)])].sort();
   function clearFilters() {
     setCategory('');
@@ -241,17 +247,22 @@ function Workspace({ user }: { user: User }) {
   const target = removing?.target;
   const deleteAction = target === 'fabric' ? 'Delete fabric' : target === 'texture' ? 'Delete texture' : 'Delete photo';
 
-  async function setPosition(item: Fabric, position: number | null) {
+  async function updateRail(changes: {item: Fabric; position: number | null}[]) {
     setBusy(true);
     setError('');
-    const { data, error } = await supabase!.from('products').update({ featured: position })
-      .eq('id', item.id).eq('updated_at', item.updated_at).select('id').maybeSingle();
-    if (error || !data) {
-      setError(error?.message || 'This fabric changed. Refresh the catalogue and try again.');
-      setBusy(false);
-      return;
+    setNotice('');
+    let updated = 0;
+    for (const {item, position} of changes) {
+      const { data, error } = await supabase!.from('products').update({ featured: position })
+        .eq('id', item.id).eq('updated_at', item.updated_at).select('id').maybeSingle();
+      if (error || !data) break;
+      updated++;
     }
+    setSelected(old => old.filter(id => !changes.slice(0, updated).some(change => change.item.id === id)));
     await load();
+    if (updated < changes.length) {
+      setError(updated + ' of ' + changes.length + ' saved. Refresh and check the remaining fabrics before retrying.');
+    } else setNotice('Fabric rail updated.');
   }
 
   function actions(item: Fabric) {
@@ -273,6 +284,12 @@ function Workspace({ user }: { user: User }) {
   }
   function row(item: Fabric, position?: number) {
     return <article className={cms ? 'desk-row cms-row' : 'desk-row'} key={item.id}>
+      {rail && <label className="rail-select">
+        <input type="checkbox" checked={selected.includes(item.id)}
+          aria-label={(position === undefined ? 'Select ' : 'Unpin ') + item.name}
+          disabled={position === undefined && !selected.includes(item.id) && chosen.length >= remaining}
+          onChange={e => setSelected(e.target.checked ? [...selected, item.id] : selected.filter(id => id !== item.id))} />
+      </label>}
       <button className="desk-item" onClick={() => navigate(section, item)} aria-label={(cms ? 'Open ' : 'Edit ') + item.name}>
         <img src={publicProductImage(item.image_path)} alt="" />
         <span><strong>{item.name}</strong><small>{item.category} <span aria-hidden="true">·</span> {updatedDate.format(new Date(item.updated_at))}</small></span>
@@ -281,13 +298,8 @@ function Workspace({ user }: { user: User }) {
         {!cms && <ChevronRight size={19} aria-hidden="true" />}
       </button>
       {cms && actions(item)}
-      {rail && <div className="rail-tools">
-        {position === undefined ?
-          <button disabled={busy || featured.length >= 9} onClick={() => setPosition(item, (featured.at(-1)?.featured ?? 0) + 1)}>Add to rail</button> :
-          <>
-            <button disabled={busy || position === 0} onClick={() => setPosition(item, featured[0].featured! - 1)}>Move to front</button>
-            <button disabled={busy} onClick={() => setPosition(item, null)}>Remove</button>
-          </>}
+      {rail && position !== undefined && position > 0 && <div className="rail-tools">
+        <button onClick={() => updateRail([{item, position: featured[0].featured! - 1}])}>Move to front</button>
       </div>}
     </article>;
   }
@@ -339,19 +351,33 @@ function Workspace({ user }: { user: User }) {
           <Dropdown label="Status" value={status} onChange={setStatus} options={[
             { label: 'All statuses', value: 'All', icon: ListFilter },
             { label: 'Published', value: 'Published', icon: Eye, color: '#168369' },
-            { label: 'Draft', value: 'Draft', icon: FilePenLine, color: '#985721' },
+            { label: 'Draft', value: 'Draft', icon: FilePenLine, color: '#f4bc33' },
           ]} />
         </div>}
         {rail ? <>
           <section className="desk-sheet">
             <h2>Featured fabrics <small>{featured.length} of 9</small></h2>
             {featured.length ? <p>The rail shows these fabrics from left to right.</p> :
-              <EmptyState title="No fabrics pinned">{published.length ? 'The rail shows up to nine recently updated fabrics. Choose a fabric below to pin it.' : 'Publish a fabric to display it on the rail.'}</EmptyState>}
+              <EmptyState title="No fabrics pinned">{published.length ? 'With no pins, the rail shows up to nine recently updated fabrics.' : 'Publish a fabric to display it on the rail.'}</EmptyState>}
+            {unpin.length > 0 && <div className="rail-batch">
+              <button className="desk-primary" onClick={() => updateRail(unpin.map(item => ({ item, position: null })))}>
+                Remove from rail ({unpin.length})
+              </button>
+              <button onClick={() => setSelected(chosen.map(item => item.id))}>Clear</button>
+            </div>}
             {featured.map((item, index) => row(item, index))}
           </section>
           <section className="desk-sheet">
             <h2>Available to feature</h2>
-            {published.filter(p => p.featured === null).map(p => row(p))}
+            {available.length > 0 && <div className="rail-batch">
+              {remaining <= 0 && <span>Rail full. Remove a fabric to make space.</span>}
+              {chosen.length > 0 && <button onClick={() => setSelected(unpin.map(item => item.id))}>Clear</button>}
+              <button className="desk-primary" disabled={!chosen.length || chosen.length > remaining}
+                onClick={() => updateRail(chosen.map((item, i) => ({ item, position: (featured.at(-1)?.featured ?? 0) + i + 1 })))}>
+                <Plus size={17} /> Add to rail
+              </button>
+            </div>}
+            {available.map(p => row(p))}
             {published.length === featured.length && <EmptyState title={published.length ? 'All fabrics are on the rail' : 'No published fabrics'} action={<button className="desk-primary" onClick={() => navigate(section, 'new')}>Add fabric</button>}>Publish another fabric to add it here.</EmptyState>}
           </section>
         </> : section === 'Photos' ? <div className="desk-photos">
@@ -362,7 +388,7 @@ function Workspace({ user }: { user: User }) {
             }}>
               <img src={publicProductImage(item.image_path || item.texture_path || '')} alt="" />
               <strong>{item.name}<Maximize2 size={16} /></strong>
-              <small>{!item.image_path ? 'Needs a main photo' : item.texture_path ? 'Photo and texture' : 'Main photo'}</small>
+              <small>{!item.image_path ? 'Needs a main photo' : item.texture_path ? 'Main photo · archived texture' : 'Main photo'}</small>
             </button>
             {actions(item)}
           </article>)}
@@ -430,7 +456,7 @@ function Workspace({ user }: { user: User }) {
       title={removing ? deleteAction + '?' : ''}
       image={removing ? publicProductImage(target === 'texture' ? removing.item.texture_path! : removing.item.image_path) : undefined}
       message={target === 'fabric' ? 'Permanently delete ' + removing?.item.name + ' and all its photos? This cannot be undone.' :
-        target === 'texture' ? 'Remove the mannequin texture for ' + removing?.item.name + '? The preview will use the main photo when available.' :
+        target === 'texture' ? 'Remove the archived texture for ' + removing?.item.name + '? The preview will use the main photo when available.' :
         'Delete the main photo for ' + removing?.item.name + '? This removes the fabric from the store and rail. Its details will stay in Drafts.'}
       action={deleteAction}
       destructive

@@ -100,13 +100,17 @@ export default function Catalogue({
   const minimum = Math.min(...products.map((p) => p.price));
   const top = Math.max(...products.map((p) => p.price));
   const [mobile, setMobile] = useState(() => matchMedia('(max-width: 850px)').matches);
-  const [snapshot, setSnapshot] = useState<{ types: string[]; colors: string[]; max: number; query: string }>();
+  const [snapshot, setSnapshot] = useState<{ types: string[]; colors: string[]; min: string; max: string; query: string }>();
   const [sort, setSort] = useState('low');
   const [types, setTypes] = useState<string[]>(initialCategory ? [initialCategory] : []);
   const tones = [...new Map(products.map(p => [p.tone.toLowerCase(), p])).values()];
-  const [max, setMax] = useState(top);
+  const [min, setMin] = useState('');
+  const [max, setMax] = useState('');
+  const lower = min === '' ? 0 : Number(min);
+  const upper = max === '' ? Infinity : Number(max);
+  const invalidPrice = lower > upper;
   const [colors, setColors] = useState<string[]>([]);
-  const count = types.length + colors.length + Number(max < top);
+  const count = types.length + colors.length + Number(!!(min || max));
   useEffect(() => {
     const mq = matchMedia('(max-width: 850px)');
     const update = () => {
@@ -120,6 +124,7 @@ export default function Catalogue({
     if (!snapshot) return;
     setTypes(snapshot.types);
     setColors(snapshot.colors);
+    setMin(snapshot.min);
     setMax(snapshot.max);
     setQuery(snapshot.query);
     setSnapshot(undefined);
@@ -128,7 +133,7 @@ export default function Catalogue({
     (p) =>
       (!types.length || types.includes(p.category)) &&
       (!colors.length || colors.includes(p.tone.toLowerCase())) &&
-      p.price <= max &&
+      p.price >= lower && p.price <= upper &&
       [p.name, p.id, p.category, p.description]
         .join(' ')
         .toLowerCase()
@@ -139,7 +144,8 @@ export default function Catalogue({
     setQuery('');
     setTypes([]);
     setColors([]);
-    setMax(top);
+    setMin('');
+    setMax('');
   }
   function toggleColour(tone: string) {
     const key = tone.toLowerCase();
@@ -181,29 +187,57 @@ export default function Catalogue({
           ))}
         </div>
       </fieldset>
-      {minimum < top && <fieldset>
+      <fieldset>
         <legend>Price per yard</legend>
-        <input
-          type="range"
-          min={minimum}
-          max={top}
-          step="1"
-          value={max}
-          aria-label="Maximum price per yard"
-          onChange={(e) => setMax(+e.target.value)}
-        />
-        <div className="bounds">
-          <span>{money(minimum)}</span>
-          <span>{money(max)}</span>
+        <div className="price-fields">
+          {(['Minimum', 'Maximum'] as const).map((label) => (
+            <label key={label}>
+              {label}
+              <span>
+                <span aria-hidden="true">₦</span>
+                <input
+                  aria-label={label + ' price per yard'}
+                  inputMode="numeric"
+                  placeholder="Any"
+                  value={label === 'Minimum' ? min : max}
+                  aria-invalid={invalidPrice}
+                  aria-describedby={invalidPrice ? 'price-error' : undefined}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/[₦,\s]/g, '');
+                    if (/^\d{0,10}$/.test(value)) {
+                      if (label === 'Minimum') setMin(value);
+                      else setMax(value);
+                    }
+                  }}
+                />
+              </span>
+            </label>
+          ))}
         </div>
-      </fieldset>}
+        {invalidPrice && <p id="price-error" role="alert">Maximum must be at least {money(lower)}.</p>}
+        {minimum < top && <>
+          <input
+            type="range"
+            min={minimum}
+            max={top}
+            step="1"
+            value={Math.max(minimum, Math.min(top, upper))}
+            aria-label="Adjust maximum price per yard"
+            onChange={(e) => setMax(e.target.value)}
+          />
+          <div className="bounds">
+            <span>{money(minimum)}</span>
+            <span>{money(top)}</span>
+          </div>
+        </>}
+      </fieldset>
     </div>
   );
   return (
     <section id="collection" aria-labelledby="all" className="collection">
       {mobile ? <Dialog className="panel filters" title="Filters" open={!!snapshot} onClose={cancel}>
         {refine}
-        <button className="apply-filters" onClick={() => setSnapshot(undefined)}>
+        <button className="apply-filters" disabled={invalidPrice} onClick={() => setSnapshot(undefined)}>
           Show {list.length} {list.length === 1 ? 'fabric' : 'fabrics'}
         </button>
       </Dialog> : <aside aria-label="Filter fabrics">{refine}</aside>}
@@ -218,7 +252,7 @@ export default function Catalogue({
             aria-haspopup="dialog"
             aria-expanded={!!snapshot}
             aria-label="Filters"
-            onClick={() => setSnapshot({ types, colors, max, query })}
+            onClick={() => setSnapshot({ types, colors, min, max, query })}
           >
             <SlidersHorizontal size={16} />
             Filters {count > 0 && <b>{count}</b>}

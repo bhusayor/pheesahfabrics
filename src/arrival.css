@@ -1,0 +1,77 @@
+/* This cover paints while the app and catalogue are still arriving. */
+#arrival {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #fbfaf7;
+  color: #151412;
+}
+#root:not(:empty):not(:has([data-booting])) ~ #arrival {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 260ms ease-out var(--hold, 490ms), visibility 0s calc(var(--hold, 490ms) + 260ms);
+}
+#root:focus-within ~ #arrival { visibility: hidden; transition: none; }
+html[data-reload] { --hold: 240ms; }
+.woven-mark {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-transform: uppercase;
+  text-align: center;
+}
+.woven-mark img {
+  mix-blend-mode: multiply;
+  object-fit: contain;
+  margin-bottom: 8px;
+  animation: unroll 510ms cubic-bezier(.18,.78,.3,1) both;
+}
+.woven-mark span {
+  font: 500 32px/1 Display, Georgia, serif;
+  letter-spacing: .14em;
+  padding-left: .14em;
+  animation: signature 450ms ease-out both;
+}
+.woven-mark small {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 500 10px/1.2 Body, sans-serif;
+  letter-spacing: .42em;
+}
+.woven-mark small::before, .woven-mark small::after {
+  content: '';
+  width: 38px;
+  height: 1px;
+  background: #f4bc33;
+  animation: thread 850ms ease-in-out infinite alternate;
+}
+.loom { display: none; }
+[data-reload] .woven-mark img { display: none; }
+[data-reload] .woven-mark span { animation: none; }
+[data-reload] .loom { display: flex; gap: 4px; margin-bottom: 16px; }
+.loom i {
+  width: 9px;
+  height: 46px;
+  border-radius: 2px;
+  background: #f4bc33;
+  transform: skewY(-22deg);
+  animation: weave 820ms ease-in-out infinite alternate;
+}
+.loom i:nth-child(even) { background: #191816; }
+.loom i:nth-child(2) { animation-delay: -180ms; }
+.loom i:nth-child(3) { animation-delay: -360ms; }
+.loom i:nth-child(4) { animation-delay: -540ms; }
+.loom i:nth-child(5) { animation-delay: -720ms; }
+@keyframes unroll { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+@keyframes signature { from { opacity: 0; transform: translateY(10px); } }
+@keyframes thread { from { transform: scaleX(.25); } }
+@keyframes weave {
+  from { transform: translateY(-9px) skewY(-22deg) scaleY(.66); }
+  to { transform: translateY(9px) skewY(-22deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #arrival, #arrival * { animation: none !important; transition: none !important; }
+}

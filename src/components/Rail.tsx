@@ -7,14 +7,15 @@ import { money } from '../lib/shop.mjs';
 function Bolt({ p }: { p: Product }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const profile = useRef<HTMLCanvasElement>(null);
-  const [failed, setFailed] = useState(false);
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   useEffect(() => {
     let cancelled = false;
     const el = canvas.current!;
     const frame = requestAnimationFrame(() => {
-      drape(el, profile.current!, p).catch(() => {
-        if (!cancelled) setFailed(true);
-      });
+      drape(el, profile.current!, p).then(
+        () => { if (!cancelled) setState('ready'); },
+        () => { if (!cancelled) setState('failed'); },
+      );
     });
     return () => {
       cancelAnimationFrame(frame);
@@ -23,8 +24,8 @@ function Bolt({ p }: { p: Product }) {
   }, [p]);
   return (
     <>
-      <div className="hanger">
-        {failed ? (
+      <div className={'hanger ' + state}>
+        {state === 'failed' ? (
           <img className="plain-swatch" src={p.image} alt="" />
         ) : (
           <>
@@ -57,26 +58,12 @@ export default function Rail({
   const intro = useRef<HTMLElement>(null);
   const rack = useRef<HTMLDivElement>(null);
   const start = useRef(0);
+  const swiped = useRef(false);
   const lastX = useRef(-1);
   useEffect(() => {
     setIndex(Math.floor(items.length / 2));
   }, [products]);
   const step = (dir: number) => setIndex((i) => (i + dir + items.length) % items.length);
-  useLayoutEffect(() => {
-    if (reduced()) return;
-    const ctx = gsap.context(() => {
-      gsap.from('.bolt', {
-        opacity: 0,
-        y: -24,
-        rotation: -5,
-        stagger: { each: 0.048, from: 'center' },
-        duration: 0.76,
-        ease: 'back.out(1.3)',
-        clearProps: 'transform,opacity',
-      });
-    }, rack);
-    return () => ctx.revert();
-  }, [products]);
   useLayoutEffect(() => {
     if (reduced()) return;
     const ctx = gsap.context(() => {
@@ -145,10 +132,21 @@ export default function Rail({
               aria-label={'View ' + p.name + ', ' + money(p.price) + ' per yard'}
               aria-pressed={visibleIndex === i}
               onPointerDown={(e) => {
+                if (!e.isPrimary || e.button !== 0) return;
+                swiped.current = false;
                 start.current = e.clientX;
+                e.currentTarget.dataset.dragging = 'true';
                 e.currentTarget.setPointerCapture(e.pointerId);
               }}
               onPointerMove={(e) => {
+                if (!e.isPrimary) return;
+                if (visibleIndex === i && !reduced()) {
+                  const slot = e.currentTarget;
+                  const box = slot.getBoundingClientRect();
+                  const delta = e.buttons ? e.clientX - start.current : e.clientX - box.left - box.width / 2;
+                  const tilt = Math.max(-1, Math.min(1, delta * 2 / box.width));
+                  slot.style.setProperty('--tilt', -tilt * (e.buttons ? 10 : 5) + 'deg');
+                }
                 if (
                   e.pointerType !== 'mouse' ||
                   e.clientX === lastX.current ||
@@ -159,20 +157,27 @@ export default function Rail({
                 lastX.current = e.clientX;
                 if (visibleIndex !== i) setIndex(i);
               }}
+              onPointerLeave={(e) => e.currentTarget.style.removeProperty('--tilt')}
+              onLostPointerCapture={(e) => {
+                delete e.currentTarget.dataset.dragging;
+                e.currentTarget.style.removeProperty('--tilt');
+              }}
               onFocus={(e) => {
                 if (e.currentTarget.matches(':focus-visible')) setIndex(i);
               }}
-              onClick={(e) => {
+              onPointerUp={(e) => {
+                if (!e.isPrimary || e.button !== 0) return;
                 const distance = e.clientX - start.current;
-                if (e.detail && Math.abs(distance) > 40) {
-                  step(distance < 0 ? 1 : -1);
-                  return;
-                }
+                swiped.current = Math.abs(distance) > 40;
+                if (swiped.current) step(distance < 0 ? 1 : -1);
+              }}
+              onClick={(e) => {
+                if (e.detail && swiped.current) return;
                 if (visibleIndex === i || !e.detail) open(p);
                 else setIndex(i);
               }}
             >
-              <div className="bolt">
+              <div className="bolt" style={{ '--arrival': Math.abs(i - Math.floor(items.length / 2)) * 48 + 'ms' } as CSSProperties}>
                 <Bolt p={p} />
               </div>
             </button>

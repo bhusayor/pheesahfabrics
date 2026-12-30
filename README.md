@@ -22,7 +22,13 @@ The `image` field supplies the detail view, catalogue and social thumbnail. Use 
 
 ## Managing fabrics and photos
 
-Use **Edit** in CMS or Photos to change the fabric details. **Replace** opens a focused photo editor with a mannequin preview and crop controls. Saving photos keeps the current publication status. Deleting a main photo in Photos moves the fabric to Drafts and removes its rail position. Add another photo and publish the draft to bring it back. Removing a mannequin texture leaves the main photo and publication status intact. Deleting a fabric in CMS removes the product and its uploaded photos after confirmation.
+New fabrics default to **Published**. Choose **Draft** before saving to keep one off the storefront. The colour picker accepts a six-digit hex code with or without the # sign.
+
+Use **Edit** in CMS or Photos to change the fabric details. A neutral mannequin appears before upload. The main photo supplies the rail and the rotatable preview. New photos use a centred square crop. **Replace** keeps the current publication status. Older separate textures remain available in Photos until deleted and no longer drive previews.
+
+Deleting a main photo in Photos moves the fabric to Drafts and removes its rail position. Add another photo and publish the draft to bring it back. Deleting a fabric in CMS removes the product and its uploaded photos after confirmation.
+
+In **Fabric rail**, check published fabrics in the desired order and choose **Add to rail**. Check pinned fabrics and use **Remove from rail** to unpin them together. The rail holds up to nine pins. When there are no pins, it automatically displays the most recently updated published fabrics.
 
 ## Categories and store activity
 
@@ -40,7 +46,6 @@ Use straight-on, evenly lit photographs of flat cloth. Include a full repeat for
 
 For future CMS records, supply these optional fields alongside the existing catalogue values.
 
-- `texture` is a separate flat fabric image URL. Without it, the garment and rail use `image`. Provide same-origin files or configure cross-origin access to the image for canvas rendering.
 - `crop` accepts `{ "size": 100, "x": 50, "y": 50, "repeat": 3 }`. Size is a percentage of the shorter edge and offsets are percentages of the remaining space. Repeat controls pattern density. If using an already cropped download, keep size at 100 and enter the desired repeat value.
 - `softenShadows` compensates for the broad diagonal folds on the demo Senator images. Leave it off for flat photos. It is ignored for a separate texture.
 
