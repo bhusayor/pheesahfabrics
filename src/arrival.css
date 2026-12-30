@@ -1,77 +1,102 @@
-/* This cover paints while the app and catalogue are still arriving. */
+/* Paint the label immediately, even while the store bundle is in flight. */
 #arrival {
   position: fixed;
   inset: 0;
   z-index: 100;
   display: grid;
   place-items: center;
-  background: #fbfaf7;
+  background: #171719;
   color: #151412;
+  overflow: hidden;
+  isolation: isolate;
 }
-#root:not(:empty):not(:has([data-booting])) ~ #arrival {
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 260ms ease-out var(--hold, 490ms), visibility 0s calc(var(--hold, 490ms) + 260ms);
-}
-#root:focus-within ~ #arrival { visibility: hidden; transition: none; }
-html[data-reload] { --hold: 240ms; }
+[data-reload] #arrival { background: #f5f1e7; }
+#arrival[data-drawn] { background: transparent; }
+#arrival canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .woven-mark {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  text-transform: uppercase;
+  max-width: calc(100vw - 24px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 25px 32px;
   text-align: center;
+  text-transform: uppercase;
+  background:
+    repeating-linear-gradient(0deg,#7665450a 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(90deg,#7665450a 0 1px,transparent 1px 3px),
+    linear-gradient(98deg,#e9e1cc,#fffdf6 9%,#f6f3e8 73%,#e8dfca 96%,#f5f1e5);
+  box-shadow: inset 0 1px #fff, 0 2px 1px #0006, 0 7px 17px #0005;
+  border-radius: 2px;
+  animation: lay-label .55s cubic-bezier(.16,.82,.2,1) both;
 }
-.woven-mark img {
-  mix-blend-mode: multiply;
-  object-fit: contain;
-  margin-bottom: 8px;
-  animation: unroll 510ms cubic-bezier(.18,.78,.3,1) both;
+.woven-mark::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px dashed #b3a584;
 }
-.woven-mark span {
-  font: 500 32px/1 Display, Georgia, serif;
-  letter-spacing: .14em;
-  padding-left: .14em;
-  animation: signature 450ms ease-out both;
+.woven-mark img { object-fit: contain; mix-blend-mode: multiply; }
+.woven-mark div {
+  font: 500 clamp(24px, 6vw, 34px)/1 Display, Georgia, serif;
+  letter-spacing: .12em;
+  padding-left: .12em;
 }
 .woven-mark small {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
-  font: 500 10px/1.2 Body, sans-serif;
+  margin-top: 10px;
+  font: 500 10px/1 Body, sans-serif;
   letter-spacing: .42em;
 }
 .woven-mark small::before, .woven-mark small::after {
   content: '';
-  width: 38px;
+  width: 28px;
   height: 1px;
-  background: #f4bc33;
-  animation: thread 850ms ease-in-out infinite alternate;
+  background: #cc9c33;
 }
-.loom { display: none; }
-[data-reload] .woven-mark img { display: none; }
-[data-reload] .woven-mark span { animation: none; }
-[data-reload] .loom { display: flex; gap: 4px; margin-bottom: 16px; }
-.loom i {
-  width: 9px;
-  height: 46px;
-  border-radius: 2px;
-  background: #f4bc33;
-  transform: skewY(-22deg);
-  animation: weave 820ms ease-in-out infinite alternate;
+.needlework { display: none; }
+[data-reload] .woven-mark {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  animation: none;
 }
-.loom i:nth-child(even) { background: #191816; }
-.loom i:nth-child(2) { animation-delay: -180ms; }
-.loom i:nth-child(3) { animation-delay: -360ms; }
-.loom i:nth-child(4) { animation-delay: -540ms; }
-.loom i:nth-child(5) { animation-delay: -720ms; }
-@keyframes unroll { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
-@keyframes signature { from { opacity: 0; transform: translateY(10px); } }
-@keyframes thread { from { transform: scaleX(.25); } }
-@keyframes weave {
-  from { transform: translateY(-9px) skewY(-22deg) scaleY(.66); }
-  to { transform: translateY(9px) skewY(-22deg); }
+[data-reload] .woven-mark::before, [data-reload] .woven-mark img { display: none; }
+[data-reload] .needlework {
+  position: absolute;
+  display: block;
+  top: 100%;
+  left: -20%;
+  width: 140%;
+  margin-top: 10px;
+  overflow: visible;
+}
+.seam { animation: stitch 720ms linear infinite; }
+.needle { animation: sew 720ms linear infinite; }
+@keyframes lay-label {
+  from { opacity: 0; transform: translateY(-10px) rotate(-3deg) scale(1.08); }
+  65% { opacity: 1; transform: translateY(2px) rotate(1deg); }
+  to { transform: none; }
+}
+@keyframes stitch {
+  from { clip-path: inset(0 93% 0 0); }
+  76%, 100% { clip-path: inset(0 8% 0 0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes sew {
+  0% { transform: translateX(20px); opacity: 0; }
+  8%, 66% { opacity: 1; }
+  76%, 100% { transform: translateX(256px); opacity: 0; }
+}
+@media (max-width: 480px) {
+  .woven-mark { padding: 20px 22px; gap: 12px; }
+  .woven-mark img { width: 34px; height: 54px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #arrival, #arrival * { animation: none !important; transition: none !important; }
+  #arrival * { animation: none !important; }
+  #arrival .needle { display: none; }
 }

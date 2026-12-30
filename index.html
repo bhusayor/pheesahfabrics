@@ -17,11 +17,18 @@
       }
     </script>
     <div id="arrival" role="status" aria-label="Loading Pheesah Fabrics">
+      <canvas aria-hidden="true"></canvas>
       <div class="woven-mark" aria-hidden="true">
-        <img src="/images/logo.png" alt="" width="58" height="90" />
-        <div class="loom"><i></i><i></i><i></i><i></i><i></i></div>
-        <span>Pheesah</span>
-        <small>Fabrics</small>
+        <img src="/images/logo.png" alt="" width="44" height="68" />
+        <div>Pheesah<small>Fabrics</small></div>
+        <svg class="needlework" viewBox="0 0 280 36" fill="none">
+          <path class="seam" d="M20 19H256" stroke="#a87813" stroke-width="2" stroke-dasharray="6 4" />
+          <g class="needle">
+            <path d="M-44 19Q-32 1 -20 12T0 19" stroke="#e8ac24" stroke-width="1.8" />
+            <path d="M-4 16Q-11 19 -4 22L62 19Z" fill="#34312a"/>
+            <path d="M-3 19H3" stroke="#faf6e9" stroke-width="1.7" stroke-linecap="round"/>
+          </g>
+        </svg>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

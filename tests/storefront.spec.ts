@@ -28,11 +28,24 @@ test('entering and refreshing use different motion while loading the catalogue',
     });
     if (reload) await page.reload(); else await page.goto('/');
     await expect(page.locator('#arrival')).toBeVisible();
-    await expect(page.locator(reload ? '.loom i:first-child' : '.woven-mark img')).toHaveCSS('animation-name', reload ? 'weave' : 'unroll');
+    await expect(page.locator('#arrival')).toHaveAttribute('data-drawn', '');
+    await expect(page.locator(reload ? '.needle' : '.woven-mark')).toHaveCSS('animation-name', reload ? 'sew' : 'lay-label');
+    await expect(page.locator('.needlework')).toBeVisible({visible: reload});
     resume();
     await expect(page.locator('#arrival')).toBeHidden();
     await expect(page.locator('.empty-state .sample').first()).toHaveCSS('animation-name', /fan-rest/);
   }
+});
+test('the cloth intro can be skipped and respects reduced motion', async ({page}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('#arrival')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#arrival')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(page.locator('.showcase')).toBeVisible();
+  await expect(page.locator('#arrival')).toHaveCount(0);
 });
 test('rail glides, expands and opens a rotatable garment only at purchase', async ({ page }) => {
   const models: string[] = [];
