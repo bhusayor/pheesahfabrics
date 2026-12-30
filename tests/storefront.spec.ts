@@ -16,9 +16,8 @@ const openStore = async (page: Page) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
 };
-test('entering and refreshing use different motion while loading the catalogue', async ({page}) => {
+test('entry and refresh show a quiet loading state while the catalogue arrives', async ({page}) => {
   test.skip(!(await import('vite')).loadEnv('development', process.cwd()).VITE_SUPABASE_URL);
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
   for (const reload of [false, true]) {
     let resume!: () => void;
     const hold = new Promise<void>(resolve => { resume = resolve; });
@@ -27,22 +26,17 @@ test('entering and refreshing use different motion while loading the catalogue',
       await route.fulfill({json: []});
     });
     if (reload) await page.reload(); else await page.goto('/');
-    await expect(page.locator('#arrival')).toBeVisible();
-    await expect(page.locator('#arrival')).toHaveAttribute('data-drawn', '');
-    await expect(page.locator(reload ? '.needle' : '.woven-mark')).toHaveCSS('animation-name', reload ? 'sew' : 'lay-label');
-    await expect(page.locator('.needlework')).toBeVisible({visible: reload});
+    await expect(page.getByText('Loading fabrics…')).toBeVisible();
+    await expect(page.locator('#arrival')).toHaveCount(0);
     resume();
-    await expect(page.locator('#arrival')).toBeHidden();
+    await expect(page.getByText('Loading fabrics…')).toHaveCount(0);
     await expect(page.locator('.empty-state .sample').first()).toHaveCSS('animation-name', /fan-rest/);
   }
 });
-test('the cloth intro can be skipped and respects reduced motion', async ({page}) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
+test('the store opens without an entrance overlay', async ({page}) => {
   await page.goto('/');
-  await expect(page.locator('#arrival')).toBeVisible();
-  await page.keyboard.press('Escape');
   await expect(page.locator('#arrival')).toHaveCount(0);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('.showcase')).toBeVisible();
   await page.reload();
   await expect(page.locator('.showcase')).toBeVisible();
   await expect(page.locator('#arrival')).toHaveCount(0);
@@ -239,12 +233,12 @@ test('mobile menu, cancelled filters, guide and bag stay in sync', async ({ page
   await expect(dialog).toHaveCount(0);
   await expect(page.locator('.card')).toHaveCount(4);
   await button(page, 'Add one yard of Emerald Garden').click();
-  await button(page, 'My bag, 1 yard').click();
+  await button(page, 'My bag, 1 fabric').click();
   await button(page, 'Increase Yards of Emerald Garden').dblclick();
   await expect(page.getByRole('spinbutton')).toHaveValue('3');
   await expect(dialog.locator('.total')).toContainText('3 yards');
   await page.keyboard.press('Escape');
-  await button(page, 'My bag, 3 yards').click();
+  await button(page, 'My bag, 1 fabric').click();
   await button(page, 'Remove Emerald Garden').click();
   await expect(dialog.getByText('Your bag is empty')).toBeVisible();
 });
@@ -340,7 +334,8 @@ test('whole yards, persistence and single and multiple WhatsApp links', async ({
   await button(page, 'Shop all fabrics').click();
   await button(page, 'Add one yard of Midnight Navy').click();
   await page.reload();
-  await button(page, 'My bag, 4 yards').click();
+  await button(page, 'My bag, 2 fabrics').click();
+  await expect(page.locator('.total')).toContainText('2 fabrics · 4 yards');
   await expect(page.locator('.total')).toContainText('₦35,000');
   await page.locator('textarea').fill('Delivery to Lagos & Ibadan?');
   const url = await link();
@@ -430,7 +425,7 @@ test('keyboard focus and automated accessibility', async ({ page }) => {
   await button(page, 'Add to bag').click();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
-  await button(page, 'My bag, 1 yard').click();
+  await button(page, 'My bag, 1 fabric').click();
   await check();
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 390, height: 844 });

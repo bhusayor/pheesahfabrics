@@ -122,7 +122,7 @@ function Store() {
       Check your connection and try again.
     </EmptyState>
   </main>;
-  if (live === undefined) return <main data-booting className="store-loading" aria-busy="true" />;
+  if (live === undefined) return <main className="store-loading" aria-busy="true"><p role="status">Loading fabrics…</p></main>;
   const products = live ?? (shop.demo ? demoProducts : []);
   if (products.length === 0) return <main className="store-loading">
     <EmptyState title="The rail is empty"
@@ -342,12 +342,12 @@ function Storefront({ products, demoMode }: { products: Product[]; demoMode: boo
             {saved.length > 0 && <b>{saved.length}</b>}
           </button>
           <button
-            aria-label={'My bag, ' + yardCount + (yardCount === 1 ? ' yard' : ' yards')}
+            aria-label={'My bag, ' + chosen.length + (chosen.length === 1 ? ' fabric' : ' fabrics')}
             onClick={() => switchPanel('bag')}
           >
             <ShoppingBag />
             <span>Bag</span>
-            <b key={yardCount}>{yardCount}</b>
+            <b key={chosen.length}>{chosen.length}</b>
           </button>
         </div>
       </header>
@@ -559,7 +559,7 @@ function Storefront({ products, demoMode }: { products: Product[]; demoMode: boo
                     />
                   </label>
                   <div className="total">
-                    {yardCount} {yardCount === 1 ? 'yard' : 'yards'} in total <strong>{money(total)}</strong>
+                    {chosen.length} {chosen.length === 1 ? 'fabric' : 'fabrics'} · {yardCount} {yardCount === 1 ? 'yard' : 'yards'} <strong>{money(total)}</strong>
                   </div>
                   <small>
                     {demoMode ? 'Sample prices. ' : ''}Delivery and availability confirmed on WhatsApp.
